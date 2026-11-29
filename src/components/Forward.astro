@@ -194,7 +194,7 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
             <div class="plot main" data-curve={JSON.stringify(d.curve)} data-band={JSON.stringify(d.band)} data-axis={JSON.stringify(d.axis ?? [])} data-start={d.startCapital} tabindex="0" role="img" aria-label={`Forward test since ${fmtDay(d.start)}: ${money(d.startCapital * (1 + d.ret))} from ${money(d.startCapital)}. ${verdictText[d.verdict]} of the backtest. Use the arrow keys to move through the days.`}></div>
             <p class="legend">
               <span class="item"><span class="key line"></span>Forward test</span>
-              <span class="item"><span class="key area"></span>Backtest, middle 80% of all periods this long</span>
+              <span class="item"><span class="key area"></span>Backtest, middle 50% of all periods this long</span>
               <span class="item"><span class="key mid"></span>Backtest, typical</span>
             </p>
             <p class="subcap">Drawdown from the previous high <span>(closed trades)</span></p>

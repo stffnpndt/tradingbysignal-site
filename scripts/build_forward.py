@@ -65,7 +65,7 @@ def start_of(key):
     return max(START, STRATEGY_START.get(key, START))
 CAPITAL = 10_000.0
 FEE = 0.001
-LOOKAHEAD = 30  # draw the backtest band this many days past the last day, so the funnel stays visible ahead
+LOOKAHEAD = 7  # draw the backtest band this many days past the last day (a short look ahead keeps the scale tight)
 
 # Same limits as in the backtests: (max positions, legs per position, leverage).
 SETTINGS = {
@@ -221,7 +221,7 @@ def band(equity: pd.Series, horizon: int):
             out.append((1.0, 1.0, 1.0))
             continue
         r = vals[h:] / vals[:-h]
-        out.append(tuple(float(x) for x in np.percentile(r, [10, 50, 90])))
+        out.append(tuple(float(x) for x in np.percentile(r, [25, 50, 75])))
     return out
 
 
