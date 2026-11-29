@@ -1,0 +1,282 @@
+---
+import Base from '../layouts/Base.astro';
+import data from '../data/coin-history.json';
+import turtle from '../data/turtle-history.json';
+
+type Ranks = Record<string, Record<string, number>>;
+const years: number[] = data.years;
+const rank = data.rank as Ranks;
+const lists = data.lists as Record<string, string[]>;
+const last = years[years.length - 1];
+// MR lists, newest year first; each coin in rank order with its places one and two years earlier
+const mrYears = [...years].reverse().map((y) => ({
+  y,
+  coins: [...lists[String(y)]]
+    .sort((a, b) => rank[a][String(y)] - rank[b][String(y)])
+    .map((c) => ({ c, r: rank[c][String(y)], p1: rank[c][String(y - 1)], p2: rank[c][String(y - 2)] })),
+}));
+
+// 2018 and 2019: before the rule, the backtests use the 30 largest coins
+const early = Object.entries(data.early as Record<string, string[]>)
+  .sort((a, b) => Number(b[0]) - Number(a[0]))
+  .map(([y, cs]) => ({ y, coins: cs }));
+const NAMES: Record<string, string> = { BCC: 'BCC (BitConnect)', '币安人生': '币安人生 (Binance Life)' };
+const nm = (c: string) => NAMES[c] ?? c;
+
+// Turtle picks grouped by year, newest first
+const tq = turtle.quarters as string[];
+const trank = turtle.rank as Ranks;
+const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pick = (q: string) =>
+  (turtle.coins as string[]).filter((c) => trank[c][q]).sort((a, b) => trank[a][q] - trank[b][q]);
+const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => ({
+  y,
+  picks: tq.filter((q) => q.startsWith(y)).reverse().map((q) => ({ m: mon[Number(q.slice(5, 7)) - 1], coins: pick(q) })),
+}));
+---
+
+<Base
+  title="Coin lists over time | Trading B(u)y Signal"
+  description="Which coins each strategy traded: the yearly list of the three mean-reversion strategies since 2020 and the quarterly Turtle list since 2018."
+>
+  <section class="head dark grain">
+    <header class="site-header wrap">
+      <a class="wordmark" href="/">Trading B(u)y Signal</a>
+      <a class="back" href="/#coins">Back to start page</a>
+    </header>
+    <div class="wrap intro">
+      <h1>Coin lists over time</h1>
+      <p class="tagline">
+        Which coins the strategies traded, list by list: the yearly list of the three mean-reversion strategies and
+        the quarterly list of Turtle. Each list was picked only from what was known on the day of the pick.
+      </p>
+    </div>
+  </section>
+
+  <section class="block grain" aria-labelledby="mr-title">
+    <div class="wrap">
+      <p class="kicker">1. ATR Mean Reversion, RSI Mean Reversion, RSI Red Legs</p>
+      <h2 id="mr-title">One list a year</h2>
+      <p class="lead">
+        The coins of each year’s list, in order of market value at the start of the year (rank among the 50 largest
+        without stablecoins, gold, wrapped and exchange tokens). In brackets: the coin’s rank one and two years
+        earlier, which is what the rule checks.
+      </p>
+      <ul class="years">
+        {mrYears.map((Y) => (
+          <li>
+            <h3>{Y.y} <span>{Y.coins.length} coins</span></h3>
+            <ol>
+              {Y.coins.map((k) => (
+                <li><span class="r">{k.r}</span><span class="c">{nm(k.c)}</span><span class="p">({k.p1}, {k.p2})</span></li>
+              ))}
+            </ol>
+          </li>
+        ))}
+        {early.map((Y) => (
+          <li class="early">
+            <h3>{Y.y} <span>top 30, before the rule</span></h3>
+            <ol>
+              {Y.coins.map((c, i) => (
+                <li><span class="r">{i + 1}</span><span class="c">{nm(c)}</span><span class="p"></span></li>
+              ))}
+            </ol>
+          </li>
+        ))}
+      </ul>
+      <p class="note">
+        Since {last} a coin also needs a futures contract on OKX Europe (this left out XMR, TON, MNT, KAS and VET
+        in {last}). The lists before {last} are the ones used in the backtests. In 2018 and 2019 there was not yet
+        enough history for the rule, so the backtests use the 30 largest coins of the CMC list of 1 January. As of {data.asOf}.
+      </p>
+    </div>
+  </section>
+
+  <section class="block alt grain" aria-labelledby="turtle-title">
+    <div class="wrap">
+      <p class="kicker">2. Turtle Trend Following</p>
+      <h2 id="turtle-title">Ten coins a quarter</h2>
+      <p class="lead">
+        Turtle picks its coins on 1 February, May, August and November: the ten coins with the highest trading
+        volume on Binance over the 30 days before, without stablecoins, listed here by volume. A coin without a
+        futures contract on OKX Europe is skipped in live trading.
+      </p>
+      <ul class="years turtle">
+        {tYears.map((Y) => (
+          <li>
+            <h3>{Y.y}</h3>
+            <div class="picks">
+              {Y.picks.map((P) => (
+                <div>
+                  <p class="m">{P.m}</p>
+                  <ol>{P.coins.map((c) => <li>{nm(c)}</li>)}</ol>
+                </div>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="note">
+        From August 2018 (start of the backtest) to the latest pick on {turtle.asOf}. The lists before November 2026
+        are the ones used in the backtests.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head {
+    padding-bottom: clamp(3rem, 7vw, 5rem);
+  }
+  .site-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.75rem clamp(2.5rem, 7vw, 4.5rem);
+  }
+  .wordmark {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+  }
+  .back {
+    font-size: 0.9375rem;
+    color: var(--on-dark-muted);
+    text-decoration: none;
+  }
+  .back:hover {
+    color: var(--gold-bright);
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 6vw, 4.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: #f2f1ee;
+  }
+  .tagline {
+    margin: 1.5rem 0 0;
+    max-width: 40rem;
+    font-size: clamp(1.0625rem, 1.8vw, 1.25rem);
+    color: var(--on-dark-muted);
+  }
+  .block {
+    padding-block: clamp(4rem, 9vw, 6.5rem);
+  }
+  .alt {
+    background: var(--fog-2);
+  }
+  .kicker {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #8a6d33;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    letter-spacing: -0.015em;
+    margin-bottom: 1.25rem;
+  }
+  .lead {
+    max-width: 44rem;
+    margin: 0 0 2rem;
+    color: var(--ink-soft);
+  }
+  .note {
+    max-width: 44rem;
+    margin: 1rem 0 0;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  /* Yearly lists */
+  .years {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    gap: 2rem 1.75rem;
+  }
+  .years > li {
+    border-top: 1px solid var(--ink);
+    padding-top: 0.6rem;
+  }
+  .years h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.6rem;
+    margin: 0 0 0.6rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .years h3 span {
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+  .years ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .years ol li {
+    display: grid;
+    grid-template-columns: 1.8rem 1fr auto;
+    gap: 0.4rem;
+    padding: 0.12rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .years .r {
+    color: var(--muted);
+    text-align: right;
+  }
+  .years .c {
+    font-weight: 600;
+  }
+  .years .p {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  .early h3 span {
+    text-align: right;
+  }
+  .turtle {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  }
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+  }
+  .picks .m {
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .turtle ol {
+    list-style: decimal;
+    padding-left: 1.1rem;
+    font-size: 0.875rem;
+  }
+  .turtle ol li {
+    display: list-item;
+    border: 0;
+    padding: 0.05rem 0;
+  }
+  .turtle ol li::marker {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+</style>
+

@@ -97,7 +97,7 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
           </tbody>
         </table>
       </div>
-      <p class="coins-note">Coins as of {universeAsOf}.</p>
+      <p class="coins-note">Coins as of {universeAsOf}. <a href="/coins">See all past coin lists</a>.</p>
     </div>
   </section>
 
@@ -407,6 +407,11 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
       color: var(--muted);
       margin-bottom: 0.15rem;
     }
+  }
+  .coins-note a {
+    color: var(--ink-soft);
+    text-decoration-color: var(--gold);
+    text-underline-offset: 0.2em;
   }
   .coins-note {
     margin: 0.75rem 0 0;
