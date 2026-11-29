@@ -7,15 +7,25 @@ type Ranks = Record<string, Record<string, number>>;
 const years: number[] = data.years;
 const rank = data.rank as Ranks;
 const lists = data.lists as Record<string, string[]>;
-const inList = (c: string, y: number) => lists[String(y)].includes(c);
 const last = years[years.length - 1];
-const current = lists[String(last)];
+// MR lists, newest year first; each coin in rank order with its places one and two years earlier
+const mrYears = [...years].reverse().map((y) => ({
+  y,
+  coins: [...lists[String(y)]]
+    .sort((a, b) => rank[a][String(y)] - rank[b][String(y)])
+    .map((c) => ({ c, r: rank[c][String(y)], p1: rank[c][String(y - 1)], p2: rank[c][String(y - 2)] })),
+}));
 
+// Turtle picks grouped by year, newest first
 const tq = turtle.quarters as string[];
 const trank = turtle.rank as Ranks;
 const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const qLabel = (q: string) => mon[Number(q.slice(5, 7)) - 1];
-const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].map((y) => ({ y, n: tq.filter((q) => q.startsWith(y)).length }));
+const pick = (q: string) =>
+  (turtle.coins as string[]).filter((c) => trank[c][q]).sort((a, b) => trank[a][q] - trank[b][q]);
+const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => ({
+  y,
+  picks: tq.filter((q) => q.startsWith(y)).reverse().map((q) => ({ m: mon[Number(q.slice(5, 7)) - 1], coins: pick(q) })),
+}));
 ---
 
 <Base
@@ -36,46 +46,27 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].map((y) => ({ y, n: tq
     </div>
   </section>
 
-  <section class="block grain" aria-labelledby="grid-title">
+  <section class="block grain" aria-labelledby="mr-title">
     <div class="wrap">
       <p class="kicker">1. ATR Mean Reversion, RSI Mean Reversion, RSI Red Legs</p>
-      <h2 id="grid-title">Every coin that was ever in the list</h2>
+      <h2 id="mr-title">One list a year</h2>
       <p class="lead">
-        The number is the coin’s rank at the start of the year. <span class="key on">Gold</span>: in that year’s
-        list. <span class="key top">Plain</span>: among the 50 largest, but not yet three years in a row. A dash:
-        not among the 50 largest.
+        The coins of each year’s list, in order of market value at the start of the year (rank among the 50 largest
+        without stablecoins, gold, wrapped and exchange tokens). In brackets: the coin’s rank one and two years
+        earlier, which is what the rule checks.
       </p>
-      <div class="grid-scroll">
-        <table class="hist">
-          <thead>
-            <tr>
-              <th scope="col">Coin</th>
-              {years.map((y) => <th scope="col">{y}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {data.coins.map((c: string) => (
-              <tr>
-                <th scope="row">{c}</th>
-                {years.map((y) => {
-                  const r = rank[c][String(y)];
-                  return r ? (
-                    <td class={inList(c, y) ? 'on' : 'top'} title={`${c} ${y}: rank ${r}${inList(c, y) ? ', in the list' : ''}`}>{r}</td>
-                  ) : (
-                    <td class="out">–</td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Coins</th>
-              {years.map((y) => <td>{lists[String(y)].length}</td>)}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+      <ul class="years">
+        {mrYears.map((Y) => (
+          <li>
+            <h3>{Y.y} <span>{Y.coins.length} coins</span></h3>
+            <ol>
+              {Y.coins.map((k) => (
+                <li><span class="r">{k.r}</span><span class="c">{k.c}</span><span class="p">({k.p1}, {k.p2})</span></li>
+              ))}
+            </ol>
+          </li>
+        ))}
+      </ul>
       <p class="note">
         Since {last} a coin also needs a futures contract on OKX Europe (this left out XMR, TON, MNT, KAS and VET
         in {last}). The lists before {last} are the ones used in the backtests. In 2018 and 2019, before there was
@@ -87,36 +78,27 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].map((y) => ({ y, n: tq
   <section class="block alt grain" aria-labelledby="turtle-title">
     <div class="wrap">
       <p class="kicker">2. Turtle Trend Following</p>
-      <h2 id="turtle-title">The ten most traded coins, quarter by quarter</h2>
+      <h2 id="turtle-title">Ten coins a quarter</h2>
       <p class="lead">
-        Turtle picks its coins four times a year (1 February, May, August and November): the ten coins with the
-        highest trading volume on Binance over the 30 days before, without stablecoins. The number is the coin’s
-        place among the ten. A coin without a futures contract on OKX Europe is skipped in live trading.
+        Turtle picks its coins on 1 February, May, August and November: the ten coins with the highest trading
+        volume on Binance over the 30 days before, without stablecoins, listed here by volume. A coin without a
+        futures contract on OKX Europe is skipped in live trading.
       </p>
-      <div class="grid-scroll" data-end>
-        <table class="hist turtle">
-          <thead>
-            <tr>
-              <th scope="col" rowspan="2">Coin</th>
-              {tYears.map((t) => <th scope="colgroup" colspan={t.n} class="yr">{t.y}</th>)}
-            </tr>
-            <tr>
-              {tq.map((q) => <th scope="col" class="mo">{qLabel(q)}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {(turtle.coins as string[]).map((c) => (
-              <tr>
-                <th scope="row">{c}</th>
-                {tq.map((q) => {
-                  const r = trank[c][q];
-                  return r ? <td class="on" title={`${c}, ${qLabel(q)} ${q.slice(0, 4)}: place ${r}`}>{r}</td> : <td class="out"></td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul class="years turtle">
+        {tYears.map((Y) => (
+          <li>
+            <h3>{Y.y}</h3>
+            <div class="picks">
+              {Y.picks.map((P) => (
+                <div>
+                  <p class="m">{P.m}</p>
+                  <ol>{P.coins.map((c) => <li>{c}</li>)}</ol>
+                </div>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
       <p class="note">
         From August 2018 (start of the backtest) to the latest pick on {turtle.asOf}. The lists before November 2026
         are the ones used in the backtests.
@@ -196,97 +178,85 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].map((y) => ({ y, n: tq
     color: var(--muted);
   }
 
-  /* Year grid */
-  .grid-scroll {
-    overflow-x: auto;
+  /* Yearly lists */
+  .years {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    gap: 2rem 1.75rem;
   }
-  .hist {
-    border-collapse: separate;
-    border-spacing: 2px;
-    font-size: 0.875rem;
+  .years > li {
+    border-top: 1px solid var(--ink);
+    padding-top: 0.6rem;
+  }
+  .years h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.6rem;
+    margin: 0 0 0.6rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .years h3 span {
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+  .years ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.9375rem;
     font-variant-numeric: tabular-nums;
-    min-width: 30rem;
   }
-  .hist th,
-  .hist td {
-    padding: 0.3rem 0.55rem;
-    text-align: center;
-    min-width: 3.4rem;
+  .years ol li {
+    display: grid;
+    grid-template-columns: 1.8rem 1fr auto;
+    gap: 0.4rem;
+    padding: 0.12rem 0;
+    border-bottom: 1px solid var(--rule);
   }
-  .hist thead th {
+  .years .r {
+    color: var(--muted);
+    text-align: right;
+  }
+  .years .c {
+    font-weight: 600;
+  }
+  .years .p {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  .turtle {
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  }
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+  }
+  .picks .m {
+    margin: 0 0 0.25rem;
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--ink-soft);
   }
-  .hist tbody th,
-  .hist tfoot th {
-    text-align: left;
-    font-weight: 600;
-    position: sticky;
-    left: 0;
-    background: var(--fog);
-    min-width: 4.2rem;
+  .turtle ol {
+    list-style: decimal;
+    padding-left: 1.1rem;
+    font-size: 0.875rem;
   }
-  .hist td.on {
-    background: #e2cf9f;
-    color: var(--ink);
-    border-radius: 3px;
+  .turtle ol li {
+    display: list-item;
+    border: 0;
+    padding: 0.05rem 0;
   }
-  .hist td.top {
-    color: var(--ink-soft);
-    box-shadow: inset 0 0 0 1px var(--rule);
-    border-radius: 3px;
-  }
-  .hist td.out {
+  .turtle ol li::marker {
     color: var(--muted);
-    opacity: 0.6;
-  }
-  .hist tfoot td,
-  .hist tfoot th {
-    padding-top: 0.6rem;
-    font-weight: 600;
-    color: var(--ink-soft);
-  }
-  .hist.turtle {
-    border-spacing: 1px;
-  }
-  .hist.turtle th,
-  .hist.turtle td {
-    min-width: 1.85rem;
-    padding: 0.25rem 0.1rem;
-  }
-  .hist.turtle tbody th {
-    min-width: 4.6rem;
-    padding-right: 0.6rem;
-  }
-  .hist.turtle thead th.yr {
-    border-bottom: 1px solid var(--rule);
-  }
-  .hist.turtle thead th.mo {
-    font-weight: 500;
     font-size: 0.75rem;
-    color: var(--muted);
-  }
-  .alt .hist tbody th {
-    background: var(--fog-2);
-  }
-  .key {
-    padding: 0 0.35rem;
-    border-radius: 3px;
-    font-weight: 600;
-  }
-  .key.on {
-    background: #e2cf9f;
-    color: var(--ink);
-  }
-  .key.top {
-    box-shadow: inset 0 0 0 1px var(--rule);
   }
 </style>
 
-<script>
-  // Wide tables on narrow screens: start at the latest lists.
-  document.querySelectorAll<HTMLElement>('[data-end]').forEach((el) => {
-    if (el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth;
-  });
-</script>
