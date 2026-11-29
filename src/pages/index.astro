@@ -89,9 +89,9 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
             {universe.map((u) => (
               <tr>
                 <th scope="row">{u.strategies.map((n) => <span class="sname">{n}</span>)}</th>
-                <td>{u.rule}</td>
-                <td>{u.repick}</td>
-                <td class="clist">{u.coins}</td>
+                <td data-label="Coin rule">{u.rule}</td>
+                <td data-label="Re-pick">{u.repick}</td>
+                <td class="clist" data-label="Coins now">{u.coins}</td>
               </tr>
             ))}
           </tbody>
@@ -365,6 +365,48 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
   .coins .clist {
     width: 15rem;
     font-size: 0.875rem;
+  }
+  @media (max-width: 720px) {
+    .coins {
+      min-width: 0;
+    }
+    .coins thead {
+      display: none;
+    }
+    .coins,
+    .coins tbody,
+    .coins tr,
+    .coins th,
+    .coins td {
+      display: block;
+      width: auto !important;
+    }
+    .coins tr {
+      padding: 1.1rem 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .coins tr:first-child {
+      border-top: 1px solid var(--ink);
+    }
+    .coins th,
+    .coins td {
+      border-bottom: 0;
+      padding: 0;
+    }
+    .coins tbody th {
+      margin-bottom: 0.6rem;
+    }
+    .coins td {
+      margin-top: 0.55rem;
+    }
+    .coins td::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 0.15rem;
+    }
   }
   .coins-note {
     margin: 0.75rem 0 0;
