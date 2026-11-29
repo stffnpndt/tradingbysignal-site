@@ -22,7 +22,7 @@ export const universe: UniverseRow[] = [
   {
     strategies: ['Turtle Trend Following'],
     rule:
-      'The ten coins with the highest trading volume on Binance over the last 30 days (no stablecoins), if they can be traded as a futures contract on OKX Europe.',
+      'The ten coins with the highest trading volume on Binance over the last 30 days (no stablecoins), counting only coins among the 50 largest by market value at the start of the year, and only if they can be traded as a futures contract on OKX Europe. Some quarters this leaves fewer than ten.',
     repick: 'Quarterly: 1 February, 1 May, 1 August, 1 November',
     coins: 'BTC, ETH, SOL, ZEC, NEAR, XRP, BNB, SUI, DOGE, PEPE',
   },

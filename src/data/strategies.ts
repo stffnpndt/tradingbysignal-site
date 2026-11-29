@@ -441,7 +441,7 @@ const all: Strategy[] = [
     id: 'tf-turtle',
     name: 'Turtle Trend Following',
     timeframe: 'Daily',
-    market: 'Crypto futures, the most traded coins',
+    market: 'Crypto futures, the most traded large coins',
     liveSince: '2026-11-13',
     summary:
       'Buys a coin when it breaks out to a new multi-week high and rides the move with a stop that trails behind it. Many small losses, a few large trends. Up to six positions at a time.',
@@ -450,7 +450,7 @@ const all: Strategy[] = [
       tagline:
         'Joins a coin the moment it breaks out of its recent range, accepts many small losses, and lets the rare big trends run.',
       facts: [
-        { label: 'Markets', value: 'The ten most traded coins, re-picked every quarter, futures' },
+        { label: 'Markets', value: 'The most traded coins among the 50 largest, re-picked every quarter, futures' },
         { label: 'Chart', value: 'Daily candles' },
         { label: 'Direction', value: 'Long only' },
         { label: 'Leverage', value: '2x, isolated margin' },
