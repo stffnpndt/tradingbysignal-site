@@ -1,6 +1,6 @@
 // Which coins each strategy trades. Update the `coins` lists at every re-pick
 // (MR strategies: yearly, see the Asset Re-Pick Cheat Sheet; Turtle: quarterly).
-// The yearly history page (/coins) reads src/data/coin-history.json: add the new year there too.
+// The history page (/coins) reads src/data/coin-history.json (yearly) and turtle-history.json (quarterly): add the new list there too.
 export interface UniverseRow {
   strategies: string[];
   rule: string;

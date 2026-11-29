@@ -54,4 +54,4 @@ no position sizes or open trades are published.
 The table "Which coins each strategy trades" comes from `src/data/universe.ts`. After every re-pick
 (MR strategies yearly, Turtle quarterly) update the `coins` line and `universeAsOf`, build, commit, push.
 
-The page /coins (coins year by year) reads `src/data/coin-history.json`: at the yearly re-pick add the new year (ranks of the new top 50 and the new list).
+The page /coins (coin lists over time) reads `src/data/coin-history.json` (MR strategies: at the yearly re-pick add the new year, ranks of the new top 50 and the new list) and `src/data/turtle-history.json` (Turtle: at every quarterly pick add the new quarter).
