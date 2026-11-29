@@ -45,7 +45,8 @@ no position sizes or open trades are published.
    MR RSI and RSI Red trade the coins of the yearly selection rule (rule_lists.json) from 2020, the CMC top 30 in 2018-2019;
    Turtle: 1/6 of the capital as margin per position at 2x, like the other strategies), written to `8_Robustness_Tests/publish_rule/website/backtest-data/`.
 2. `python3 scripts/build_backtests.py` (the combined portfolio is calculated from these; it also writes
-   `src/data/correlation.json`, the strategy correlation matrix on the start page).
+   `src/data/correlation.json`, the strategy correlation matrix on the start page: weekly returns with open
+   positions valued daily, from the `equity_mtm` column the exports carry since 29 Nov 2026).
 3. `python3 scripts/build_forward.py --bands`, then `python3 scripts/build_forward.py`,
    so the forward test's range band matches the new backtests.
 4. Build, check, commit `src/data/*.json`, push to `main`.

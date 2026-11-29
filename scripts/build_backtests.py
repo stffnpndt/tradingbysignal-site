@@ -147,16 +147,18 @@ CORR_OUT = os.path.join(ROOT, "src", "data", "correlation.json")
 
 
 def correlation() -> dict:
-    """Correlation of the strategies' monthly returns (closed trades, each strategy on its own)."""
+    """Correlation of the strategies' weekly returns, each strategy on its own, open positions valued at the daily
+    close (equity_mtm), so shared rallies and crash days count even when trades close at different times."""
     rets = {}
     for k in SLEEVES:
-        e = load_equity(k)["equity"].resample("ME").last()
+        d = load_equity(k)
+        e = (d["equity_mtm"] if "equity_mtm" in d else d["equity"]).resample("W-FRI").last()
         rets[k] = e.pct_change()
     df = pd.DataFrame(rets).dropna(how="all")
-    df = df[df.index >= df.dropna().index.min()]          # months in which every strategy runs
+    df = df[df.index >= df.dropna().index.min()]          # weeks in which every strategy runs
     c = df.corr()
-    return {"keys": SLEEVES, "from": df.index.min().strftime("%Y-%m"), "to": df.index.max().strftime("%Y-%m"),
-            "months": int(len(df)), "matrix": [[round(float(c.loc[a, b]), 2) for b in SLEEVES] for a in SLEEVES]}
+    return {"keys": SLEEVES, "from": df.index.min().strftime("%Y-%m-%d"), "to": df.index.max().strftime("%Y-%m-%d"),
+            "weeks": int(len(df)), "matrix": [[round(float(c.loc[a, b]), 2) for b in SLEEVES] for a in SLEEVES]}
 
 
 def main():
@@ -164,7 +166,7 @@ def main():
     corr = correlation()
     with open(CORR_OUT, "w") as f:
         json.dump(corr, f, separators=(",", ":"))
-    print(f"wrote {CORR_OUT}: {corr['months']} months {corr['from']}..{corr['to']}")
+    print(f"wrote {CORR_OUT}: {corr['weeks']} weeks {corr['from']}..{corr['to']}")
     for k, row in zip(corr["keys"], corr["matrix"]):
         print(f"   {k:18} " + " ".join(f"{v:5.2f}" for v in row))
     with open(OUT, "w") as f:

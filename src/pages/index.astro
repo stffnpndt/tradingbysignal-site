@@ -137,10 +137,10 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
 
       <h3 class="fw-title" id="correlation">How much the strategies move together</h3>
       <p class="section-intro">
-        Correlation of the strategies’ monthly results in the backtest, {mon(corr.from)} to {mon(corr.to)}{' '}
-        ({corr.months} months). 0 means a strategy’s good and bad months have nothing to do with another’s, 1 that
-        they always come together. Most pairs are close to 0, which is why the portfolio is much calmer than any
-        single strategy.
+        Correlation of the strategies’ weekly results in the backtest, with open positions valued every day,
+        {mon(corr.from.slice(0, 7))} to {mon(corr.to.slice(0, 7))}{' '}({corr.weeks} weeks). 0 means a strategy’s good and
+        bad weeks have nothing to do with another’s, 1 that they always come together. Most pairs are close to 0,
+        which is why the portfolio is much calmer than any single strategy.
       </p>
       <div class="corr-scroll">
         <table class="corr">
@@ -170,6 +170,11 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
       </div>
       <p class="corr-scale" aria-hidden="true">
         <span>0 · independent</span><span class="bar"></span><span>0.5 and more · often together</span>
+      </p>
+      <p class="corr-note">
+        The highest values belong to pairs that often hold the same coins at the same time: Ichimoku and Turtle both
+        ride the big Bitcoin and Ether trends, and RSI Mean Reversion and RSI Red Legs both buy short dips in the
+        same coins.
       </p>
 
       <h3 class="fw-title">Forward test</h3>
@@ -546,6 +551,12 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
     gap: 0.75rem;
     margin: 0.9rem 0 0;
     font-size: 0.8125rem;
+    color: var(--on-dark-muted);
+  }
+  .corr-note {
+    max-width: 38rem;
+    margin: 1rem 0 0;
+    font-size: 0.875rem;
     color: var(--on-dark-muted);
   }
   .corr-scale .bar {
