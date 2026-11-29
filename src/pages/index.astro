@@ -6,6 +6,7 @@ import Glyph from '../components/Glyph.astro';
 import Backtest from '../components/Backtest.astro';
 import Forward from '../components/Forward.astro';
 import { strategies } from '../data/strategies';
+import { universe, universeAsOf } from '../data/universe';
 import backtests from '../data/backtests.json';
 
 const bt = backtests as Record<string, { cagr: number; maxDdIntra: number }>;
@@ -73,6 +74,30 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
         <span class="mark entry" aria-hidden="true"></span>Entry
         <span class="mark exit" aria-hidden="true"></span>Exit
       </p>
+
+      <h3 class="coins-title" id="coins">Which coins each strategy trades</h3>
+      <p class="section-intro">
+        Every strategy follows a fixed rule for its coins, decided only from what was known on the day of the pick,
+        never by what did well later. A coin that drops out keeps any open trade until it closes.
+      </p>
+      <div class="coins-scroll">
+        <table class="coins">
+          <thead>
+            <tr><th scope="col">Strategy</th><th scope="col">Coin rule</th><th scope="col">Re-pick</th><th scope="col">Coins now</th></tr>
+          </thead>
+          <tbody>
+            {universe.map((u) => (
+              <tr>
+                <th scope="row">{u.strategies.map((n) => <span class="sname">{n}</span>)}</th>
+                <td>{u.rule}</td>
+                <td>{u.repick}</td>
+                <td class="clist">{u.coins}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="coins-note">Coins as of {universeAsOf}.</p>
     </div>
   </section>
 
@@ -295,6 +320,56 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
     flex-wrap: wrap;
     gap: 0 2.25rem;
     margin: 1.75rem 0 0;
+  }
+  .coins-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    margin: clamp(3.5rem, 7vw, 5rem) 0 0;
+  }
+  .coins-scroll {
+    overflow-x: auto;
+  }
+  .coins {
+    width: 100%;
+    min-width: 40rem;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  .coins th,
+  .coins td {
+    text-align: left;
+    padding: 0.75rem 1rem 0.75rem 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .coins thead th {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted);
+    border-bottom-color: var(--ink);
+  }
+  .coins tbody th {
+    font-weight: 600;
+    width: 13rem;
+  }
+  .coins .sname {
+    display: block;
+  }
+  .coins td {
+    color: var(--ink-soft);
+  }
+  .coins td:nth-child(3) {
+    width: 10rem;
+  }
+  .coins .clist {
+    width: 15rem;
+    font-size: 0.875rem;
+  }
+  .coins-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
   }
   .legend {
     display: flex;
