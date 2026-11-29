@@ -42,7 +42,7 @@ no position sizes or open trades are published.
    costs: 0.05% fee per side, measured slippage, funding), written to `8_Robustness_Tests/publish/website/backtest-data/`.
    Turtle is sized at 1/6 of its capital per position, 2x leverage.
    Since 29 Nov 2026 the inputs come from `8_Robustness_Tests/selection/publish_rule.py` instead (same, but MR ATR,
-   MR RSI and RSI Red trade the coins picked by the yearly selection rule from 2020, the CMC top 30 in 2018-2019;
+   MR RSI and RSI Red trade the coins of the yearly selection rule (rule_lists.json) from 2020, the CMC top 30 in 2018-2019;
    Turtle: 1/6 of the capital as margin per position at 2x, like the other strategies), written to `8_Robustness_Tests/publish_rule/website/backtest-data/`.
 2. `python3 scripts/build_backtests.py` (the combined portfolio is calculated from these).
 3. `python3 scripts/build_forward.py --bands`, then `python3 scripts/build_forward.py`,
