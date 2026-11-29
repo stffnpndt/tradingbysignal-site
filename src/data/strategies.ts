@@ -47,7 +47,7 @@ const all: Strategy[] = [
     id: 'mr-atr',
     name: 'ATR Mean Reversion',
     timeframe: 'Daily',
-    market: 'Crypto futures, broad universe',
+    market: 'Crypto futures, up to 20 large coins',
     liveSince: '2026-02-24',
     summary:
       'Buys sharp sell-offs that are large relative to the coin’s own volatility (ATR) and sells into the rebound, usually at the close of the same day. Up to eight positions at a time.',
@@ -56,7 +56,7 @@ const all: Strategy[] = [
       tagline:
         'Waits below the market for sell-offs that overshoot, buys the panic, and is usually out again by the close of the same day.',
       facts: [
-        { label: 'Markets', value: 'A broad set of liquid coins, futures' },
+        { label: 'Markets', value: 'Up to 20 large coins, picked every year by a fixed rule, futures' },
         { label: 'Chart', value: 'Daily candles' },
         { label: 'Direction', value: 'Long only' },
         { label: 'Leverage', value: '2x, isolated margin' },
@@ -272,7 +272,7 @@ const all: Strategy[] = [
     id: 'mr-rsi',
     name: 'RSI Mean Reversion',
     timeframe: 'Daily',
-    market: 'Crypto futures',
+    market: 'Crypto futures, up to 20 large coins',
     liveSince: '2026-07-25',
     summary:
       'Waits for a deeply oversold short-term RSI and scales in over up to three tranches as the dip extends, then exits once price recovers.',
@@ -281,7 +281,7 @@ const all: Strategy[] = [
       tagline:
         'Buys short, sharp dips inside an uptrend, adds as the dip stretches, and sells everything at once when the bounce comes.',
       facts: [
-        { label: 'Markets', value: 'Liquid coins, futures' },
+        { label: 'Markets', value: 'Up to 20 large coins, picked every year by a fixed rule, futures' },
         { label: 'Chart', value: 'Daily candles' },
         { label: 'Direction', value: 'Long only' },
         { label: 'Leverage', value: '2x, isolated margin' },
@@ -354,7 +354,7 @@ const all: Strategy[] = [
     id: 'rsi-red-legs',
     name: 'RSI Red Legs',
     timeframe: 'Daily',
-    market: 'The 30 largest crypto assets and the Nasdaq-100 (QQQ)',
+    market: 'Up to 20 large crypto assets, picked by a fixed rule, and the Nasdaq-100 (QQQ)',
     liveSince: '2026-09-18',
     summary:
       'Builds a position in up to five equal legs while a sell-off continues, guided by RSI, and closes the whole ladder on the rebound.',
@@ -363,7 +363,7 @@ const all: Strategy[] = [
       tagline:
         'Starts buying when a market is oversold, adds a leg on every red day, and sells the whole ladder as soon as a small profit is in.',
       facts: [
-        { label: 'Markets', value: 'The 30 largest coins and the Nasdaq-100 (QQQ), futures' },
+        { label: 'Markets', value: 'Up to 20 large coins, picked every year by a fixed rule, and the Nasdaq-100 (QQQ), futures' },
         { label: 'Chart', value: 'Daily candles' },
         { label: 'Direction', value: 'Long only' },
         { label: 'Leverage', value: '2x on coins, 3x on QQQ' },
