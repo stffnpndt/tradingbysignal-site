@@ -8,8 +8,23 @@ import Forward from '../components/Forward.astro';
 import { strategies } from '../data/strategies';
 import { universe, universeAsOf } from '../data/universe';
 import backtests from '../data/backtests.json';
+import corr from '../data/correlation.json';
 
 const bt = backtests as Record<string, { cagr: number; maxDdIntra: number }>;
+const CNAME: Record<string, [string, string]> = {
+  'tf-ichimoku': ['Ichimoku', 'Ichi'],
+  'mr-atr': ['ATR Mean Reversion', 'ATR'],
+  'mr-rsi': ['RSI Mean Reversion', 'RSI'],
+  'rsi-red-legs': ['RSI Red Legs (coins)', 'Red'],
+  'rsi-red-legs-qqq': ['RSI Red Legs (QQQ)', 'QQQ'],
+  'tf-turtle': ['Turtle', 'Turtle'],
+};
+const mon = (ym: string) => new Date(`${ym}-01`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+const cellStyle = (v: number) => {
+  const a = Math.min(Math.abs(v) * 1.6, 0.85);
+  const rgb = v >= 0 ? '195, 160, 90' : '120, 150, 190';
+  return `background: rgba(${rgb}, ${a.toFixed(2)}); color: ${a > 0.5 ? '#1a1b1d' : '#e7e7e5'}`;
+};
 const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100)}%`;
 
 ---
@@ -119,6 +134,43 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
           },
         ]}
       />
+
+      <h3 class="fw-title" id="correlation">How much the strategies move together</h3>
+      <p class="section-intro">
+        Correlation of the strategies’ monthly results in the backtest, {mon(corr.from)} to {mon(corr.to)}
+        ({corr.months} months). 0 means a strategy’s good and bad months have nothing to do with another’s, 1 that
+        they always come together. Most pairs are close to 0, which is why the portfolio is much calmer than any
+        single strategy.
+      </p>
+      <div class="corr-scroll">
+        <table class="corr">
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr">Strategy</span></th>
+              {corr.keys.map((k: string) => <th scope="col" title={CNAME[k][0]}>{CNAME[k][1]}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {corr.keys.map((a: string, i: number) => (
+              <tr>
+                <th scope="row">{CNAME[a][0]}</th>
+                {corr.matrix[i].map((v: number, j: number) =>
+                  i === j ? (
+                    <td class="diag" aria-label="same strategy">–</td>
+                  ) : (
+                    <td style={cellStyle(v)} title={`${CNAME[a][0]} and ${CNAME[corr.keys[j]][0]}: ${v.toFixed(2)}`}>
+                      {v.toFixed(2)}
+                    </td>
+                  )
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="corr-scale" aria-hidden="true">
+        <span>0 · independent</span><span class="bar"></span><span>0.5 and more · often together</span>
+      </p>
 
       <h3 class="fw-title">Forward test</h3>
       <p class="section-intro">The live trades of all strategies closed since 13 October 2026 (Turtle since 13 November 2026, when it went live), combined the same way.</p>
@@ -447,6 +499,78 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
   }
   .portfolio h2 {
     color: #f2f1ee;
+  }
+  .corr-scroll {
+    overflow-x: auto;
+    margin-top: 0.5rem;
+  }
+  .corr {
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .corr th,
+  .corr td {
+    padding: 0.55rem 0.7rem;
+    text-align: center;
+    min-width: 3.6rem;
+    border-radius: 3px;
+  }
+  .corr thead th {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--on-dark-muted);
+  }
+  .corr tbody th {
+    text-align: left;
+    font-weight: 500;
+    color: #f2f1ee;
+    white-space: nowrap;
+    padding-left: 0;
+  }
+  .corr td.diag {
+    color: var(--on-dark-muted);
+    background: rgba(231, 231, 229, 0.04);
+  }
+  .corr .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .corr-scale {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.9rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--on-dark-muted);
+  }
+  .corr-scale .bar {
+    width: 8rem;
+    height: 0.6rem;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgba(195, 160, 90, 0.02), rgba(195, 160, 90, 0.8));
+  }
+  @media (max-width: 720px) {
+    .corr {
+      font-size: 0.8125rem;
+      border-spacing: 2px;
+    }
+    .corr th,
+    .corr td {
+      padding: 0.45rem 0.3rem;
+      min-width: 2.6rem;
+    }
+    .corr tbody th {
+      white-space: normal;
+      min-width: 6.5rem;
+    }
+    .corr-scale {
+      flex-wrap: wrap;
+    }
   }
   .fw-title {
     margin: 4rem 0 0.75rem;
