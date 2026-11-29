@@ -58,7 +58,7 @@ const ticks = [1, 10, 20, 30, 40, 50];
       <p class="lead">
         Rank by market value at the start of each year, among the 50 largest coins without stablecoins, gold,
         wrapped and exchange tokens (except BNB). A filled dot means the coin was in that year’s list, an open dot
-        that it was among the 50 largest but too new for the rule. Hover over a line to follow one coin.
+        that it was among the 50 largest but too new for the rule. Hover over or tap a line to follow one coin.
       </p>
       <div class="bump-scroll">
         <svg class="bump" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Rank of the ${current.length} coins of ${last} from ${years[0]} to ${last}`}>
@@ -357,3 +357,9 @@ const ticks = [1, 10, 20, 30, 40, 50];
     box-shadow: inset 0 0 0 1px var(--rule);
   }
 </style>
+
+<script>
+  // On narrow screens the chart scrolls sideways: start at the latest years, where the coin names are.
+  const sc = document.querySelector<HTMLElement>('.bump-scroll');
+  if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = sc.scrollWidth;
+</script>
