@@ -48,3 +48,8 @@ no position sizes or open trades are published.
 3. `python3 scripts/build_forward.py --bands`, then `python3 scripts/build_forward.py`,
    so the forward test's range band matches the new backtests.
 4. Build, check, commit `src/data/*.json`, push to `main`.
+
+## Coin lists on the start page
+
+The table "Which coins each strategy trades" comes from `src/data/universe.ts`. After every re-pick
+(MR strategies yearly, Turtle quarterly) update the `coins` line and `universeAsOf`, build, commit, push.
