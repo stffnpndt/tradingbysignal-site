@@ -16,6 +16,13 @@ const mrYears = [...years].reverse().map((y) => ({
     .map((c) => ({ c, r: rank[c][String(y)], p1: rank[c][String(y - 1)], p2: rank[c][String(y - 2)] })),
 }));
 
+// 2018 and 2019: before the rule, the backtests use the 30 largest coins
+const early = Object.entries(data.early as Record<string, string[]>)
+  .sort((a, b) => Number(b[0]) - Number(a[0]))
+  .map(([y, cs]) => ({ y, coins: cs }));
+const NAMES: Record<string, string> = { BCC: 'BCC (BitConnect)', '币安人生': '币安人生 (Binance Life)' };
+const nm = (c: string) => NAMES[c] ?? c;
+
 // Turtle picks grouped by year, newest first
 const tq = turtle.quarters as string[];
 const trank = turtle.rank as Ranks;
@@ -61,7 +68,17 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => (
             <h3>{Y.y} <span>{Y.coins.length} coins</span></h3>
             <ol>
               {Y.coins.map((k) => (
-                <li><span class="r">{k.r}</span><span class="c">{k.c}</span><span class="p">({k.p1}, {k.p2})</span></li>
+                <li><span class="r">{k.r}</span><span class="c">{nm(k.c)}</span><span class="p">({k.p1}, {k.p2})</span></li>
+              ))}
+            </ol>
+          </li>
+        ))}
+        {early.map((Y) => (
+          <li class="early">
+            <h3>{Y.y} <span>top 30, before the rule</span></h3>
+            <ol>
+              {Y.coins.map((c, i) => (
+                <li><span class="r">{i + 1}</span><span class="c">{nm(c)}</span><span class="p"></span></li>
               ))}
             </ol>
           </li>
@@ -69,8 +86,8 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => (
       </ul>
       <p class="note">
         Since {last} a coin also needs a futures contract on OKX Europe (this left out XMR, TON, MNT, KAS and VET
-        in {last}). The lists before {last} are the ones used in the backtests. In 2018 and 2019, before there was
-        enough history for the rule, the backtests use the 30 largest coins. As of {data.asOf}.
+        in {last}). The lists before {last} are the ones used in the backtests. In 2018 and 2019 there was not yet
+        enough history for the rule, so the backtests use the 30 largest coins of the CMC list of 1 January. As of {data.asOf}.
       </p>
     </div>
   </section>
@@ -92,7 +109,7 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => (
               {Y.picks.map((P) => (
                 <div>
                   <p class="m">{P.m}</p>
-                  <ol>{P.coins.map((c) => <li>{c}</li>)}</ol>
+                  <ol>{P.coins.map((c) => <li>{nm(c)}</li>)}</ol>
                 </div>
               ))}
             </div>
@@ -229,6 +246,9 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => (
   .years .p {
     color: var(--muted);
     font-size: 0.8125rem;
+  }
+  .early h3 span {
+    text-align: right;
   }
   .turtle {
     grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
