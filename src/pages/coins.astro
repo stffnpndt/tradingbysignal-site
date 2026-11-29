@@ -1,0 +1,359 @@
+---
+import Base from '../layouts/Base.astro';
+import data from '../data/coin-history.json';
+
+type Ranks = Record<string, Record<string, number>>;
+const years: number[] = data.years;
+const rank = data.rank as Ranks;
+const lists = data.lists as Record<string, string[]>;
+const inList = (c: string, y: number) => lists[String(y)].includes(c);
+const last = years[years.length - 1];
+const current = lists[String(last)];
+
+// Bump chart geometry (viewBox units)
+const W = 1000, H = 780, L = 70, R = 92, T = 34, B = 34;
+const MAXR = 50;
+const x = (y: number) => L + ((y - years[0]) / (years.length - 1)) * (W - L - R);
+const yy = (r: number) => T + ((r - 1) / (MAXR - 1)) * (H - T - B);
+
+const lines = current.map((c) => {
+  const pts = years.filter((y) => rank[c][String(y)]).map((y) => ({ y, r: rank[c][String(y)], on: inList(c, y) }));
+  const segs: string[] = [];
+  let cur = '';
+  pts.forEach((p, i) => {
+    const prev = pts[i - 1];
+    const cmd = prev && prev.y === p.y - 1 ? 'L' : 'M';
+    if (cmd === 'M' && cur) { segs.push(cur); cur = ''; }
+    cur += `${cmd}${x(p.y).toFixed(1)},${yy(p.r).toFixed(1)}`;
+  });
+  if (cur) segs.push(cur);
+  return { c, pts, d: segs.join(' ') };
+});
+const ticks = [1, 10, 20, 30, 40, 50];
+---
+
+<Base
+  title="Coins year by year | Trading B(u)y Signal"
+  description="Which coins the three mean-reversion strategies traded in each year since 2020, and how their rank changed."
+>
+  <section class="head dark grain">
+    <header class="site-header wrap">
+      <a class="wordmark" href="/">Trading B(u)y Signal</a>
+      <a class="back" href="/#coins">Back to start page</a>
+    </header>
+    <div class="wrap intro">
+      <h1>Coins year by year</h1>
+      <p class="tagline">
+        ATR Mean Reversion, RSI Mean Reversion and RSI Red Legs trade one shared list of coins. It is renewed
+        once a year by a fixed rule: every coin that is among the 50 largest by market value at the start of the
+        year and was also among the 50 largest one and two years earlier.
+      </p>
+    </div>
+  </section>
+
+  <section class="block grain" aria-labelledby="bump-title">
+    <div class="wrap">
+      <p class="kicker">1. Today’s coins</p>
+      <h2 id="bump-title">How the {current.length} coins of {last} moved</h2>
+      <p class="lead">
+        Rank by market value at the start of each year, among the 50 largest coins without stablecoins, gold,
+        wrapped and exchange tokens (except BNB). A filled dot means the coin was in that year’s list, an open dot
+        that it was among the 50 largest but too new for the rule. Hover over a line to follow one coin.
+      </p>
+      <div class="bump-scroll">
+        <svg class="bump" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Rank of the ${current.length} coins of ${last} from ${years[0]} to ${last}`}>
+          <g class="grid" aria-hidden="true">
+            {ticks.map((t) => (
+              <g>
+                <line x1={L} x2={W - R} y1={yy(t)} y2={yy(t)} />
+                <text x={L - 34} y={yy(t) + 4} class="tick">{t}</text>
+              </g>
+            ))}
+            {years.map((y) => (
+              <text x={x(y)} y={T - 14} class="year">{y}</text>
+            ))}
+          </g>
+          {lines.map((l) => (
+            <g class="coin" tabindex="0">
+              <path d={l.d} class="hit" />
+              <path d={l.d} class="ln" />
+              {l.pts.map((p) => (
+                <circle cx={x(p.y)} cy={yy(p.r)} r="4.5" class={p.on ? 'on' : 'off'}>
+                  <title>{`${l.c} ${p.y}: rank ${p.r}${p.on ? ', in the list' : ', not yet in the list'}`}</title>
+                </circle>
+              ))}
+              <text x={W - R + 12} y={yy(rank[l.c][String(last)]) + 4} class="lab">{l.c}</text>
+            </g>
+          ))}
+        </svg>
+      </div>
+      <p class="note">Rank 1 = largest. Lines break where a coin was not among the 50 largest.</p>
+    </div>
+  </section>
+
+  <section class="block alt grain" aria-labelledby="grid-title">
+    <div class="wrap">
+      <p class="kicker">2. All years</p>
+      <h2 id="grid-title">Every coin that was ever in the list</h2>
+      <p class="lead">
+        The number is the coin’s rank at the start of the year. <span class="key on">Gold</span>: in that year’s
+        list. <span class="key top">Plain</span>: among the 50 largest, but not yet three years in a row. A dash:
+        not among the 50 largest.
+      </p>
+      <div class="grid-scroll">
+        <table class="hist">
+          <thead>
+            <tr>
+              <th scope="col">Coin</th>
+              {years.map((y) => <th scope="col">{y}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {data.coins.map((c: string) => (
+              <tr>
+                <th scope="row">{c}</th>
+                {years.map((y) => {
+                  const r = rank[c][String(y)];
+                  return r ? (
+                    <td class={inList(c, y) ? 'on' : 'top'} title={`${c} ${y}: rank ${r}${inList(c, y) ? ', in the list' : ''}`}>{r}</td>
+                  ) : (
+                    <td class="out">–</td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Coins</th>
+              {years.map((y) => <td>{lists[String(y)].length}</td>)}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="note">
+        Since {last} a coin also needs a futures contract on OKX Europe (this left out XMR, TON, MNT, KAS and VET
+        in {last}). The lists before {last} are the ones used in the backtests. In 2018 and 2019, before there was
+        enough history for the rule, the backtests use the 30 largest coins. As of {data.asOf}.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .head {
+    padding-bottom: clamp(3rem, 7vw, 5rem);
+  }
+  .site-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.75rem clamp(2.5rem, 7vw, 4.5rem);
+  }
+  .wordmark {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+  }
+  .back {
+    font-size: 0.9375rem;
+    color: var(--on-dark-muted);
+    text-decoration: none;
+  }
+  .back:hover {
+    color: var(--gold-bright);
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 6vw, 4.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: #f2f1ee;
+  }
+  .tagline {
+    margin: 1.5rem 0 0;
+    max-width: 40rem;
+    font-size: clamp(1.0625rem, 1.8vw, 1.25rem);
+    color: var(--on-dark-muted);
+  }
+  .block {
+    padding-block: clamp(4rem, 9vw, 6.5rem);
+  }
+  .alt {
+    background: var(--fog-2);
+  }
+  .kicker {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #8a6d33;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    letter-spacing: -0.015em;
+    margin-bottom: 1.25rem;
+  }
+  .lead {
+    max-width: 44rem;
+    margin: 0 0 2rem;
+    color: var(--ink-soft);
+  }
+  .note {
+    max-width: 44rem;
+    margin: 1rem 0 0;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  /* Bump chart */
+  .bump-scroll {
+    overflow-x: auto;
+  }
+  .bump {
+    display: block;
+    width: 100%;
+    min-width: 40rem;
+    height: auto;
+  }
+  .grid line {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+  .tick,
+  .year {
+    font-size: 13px;
+    fill: var(--muted);
+    font-family: var(--sans);
+  }
+  .year {
+    text-anchor: middle;
+    font-weight: 600;
+    fill: var(--ink-soft);
+  }
+  .coin {
+    transition: opacity 0.15s;
+    outline: none;
+  }
+  .coin .ln {
+    fill: none;
+    stroke: var(--ink-soft);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    opacity: 0.55;
+  }
+  .coin .hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 12;
+  }
+  .coin circle {
+    stroke: var(--fog);
+    stroke-width: 2;
+  }
+  .coin circle.on {
+    fill: var(--ink-soft);
+  }
+  .coin circle.off {
+    fill: var(--fog);
+    stroke: var(--ink-soft);
+    stroke-width: 1.5;
+  }
+  .lab {
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--ink);
+    font-family: var(--sans);
+  }
+  .bump:hover .coin,
+  .bump:focus-within .coin {
+    opacity: 0.18;
+  }
+  .bump .coin:hover,
+  .bump .coin:focus {
+    opacity: 1;
+  }
+  .bump .coin:hover .ln,
+  .bump .coin:focus .ln {
+    stroke: #8a6d33;
+    stroke-width: 3;
+    opacity: 1;
+  }
+  .bump .coin:hover circle.on,
+  .bump .coin:focus circle.on {
+    fill: #8a6d33;
+  }
+  .bump .coin:hover circle.off,
+  .bump .coin:focus circle.off {
+    stroke: #8a6d33;
+  }
+
+  /* Year grid */
+  .grid-scroll {
+    overflow-x: auto;
+  }
+  .hist {
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    min-width: 30rem;
+  }
+  .hist th,
+  .hist td {
+    padding: 0.3rem 0.55rem;
+    text-align: center;
+    min-width: 3.4rem;
+  }
+  .hist thead th {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .hist tbody th,
+  .hist tfoot th {
+    text-align: left;
+    font-weight: 600;
+    position: sticky;
+    left: 0;
+    background: var(--fog-2);
+    min-width: 4.2rem;
+  }
+  .hist td.on {
+    background: #e2cf9f;
+    color: var(--ink);
+    border-radius: 3px;
+  }
+  .hist td.top {
+    color: var(--ink-soft);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    border-radius: 3px;
+  }
+  .hist td.out {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+  .hist tfoot td,
+  .hist tfoot th {
+    padding-top: 0.6rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .key {
+    padding: 0 0.35rem;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+  .key.on {
+    background: #e2cf9f;
+    color: var(--ink);
+  }
+  .key.top {
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+</style>
