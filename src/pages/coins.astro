@@ -93,7 +93,7 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].map((y) => ({ y, n: tq
         highest trading volume on Binance over the 30 days before, without stablecoins. The number is the coin’s
         place among the ten. A coin without a futures contract on OKX Europe is skipped in live trading.
       </p>
-      <div class="grid-scroll">
+      <div class="grid-scroll" data-end>
         <table class="hist turtle">
           <thead>
             <tr>
@@ -247,13 +247,16 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].map((y) => ({ y, n: tq
     font-weight: 600;
     color: var(--ink-soft);
   }
+  .hist.turtle {
+    border-spacing: 1px;
+  }
   .hist.turtle th,
   .hist.turtle td {
-    min-width: 2.1rem;
-    padding: 0.25rem 0.2rem;
+    min-width: 1.85rem;
+    padding: 0.25rem 0.1rem;
   }
   .hist.turtle tbody th {
-    min-width: 5.5rem;
+    min-width: 4.6rem;
     padding-right: 0.6rem;
   }
   .hist.turtle thead th.yr {
@@ -281,3 +284,9 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].map((y) => ({ y, n: tq
   }
 </style>
 
+<script>
+  // Wide tables on narrow screens: start at the latest lists.
+  document.querySelectorAll<HTMLElement>('[data-end]').forEach((el) => {
+    if (el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth;
+  });
+</script>
