@@ -95,11 +95,12 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => (
   <section class="block alt grain" aria-labelledby="turtle-title">
     <div class="wrap">
       <p class="kicker">2. Turtle Trend Following</p>
-      <h2 id="turtle-title">Ten coins a quarter</h2>
+      <h2 id="turtle-title">Up to ten coins a quarter</h2>
       <p class="lead">
         Turtle picks its coins on 1 February, May, August and November: the ten coins with the highest trading
-        volume on Binance over the 30 days before, without stablecoins, listed here by volume. A coin without a
-        futures contract on OKX Europe is skipped in live trading.
+        volume on Binance over the 30 days before, without stablecoins, counting only coins that are among the
+        50 largest by market value at the start of the year (so some quarters have fewer than ten). Listed here
+        by volume. A coin without a futures contract on OKX Europe is skipped in live trading.
       </p>
       <ul class="years turtle">
         {tYears.map((Y) => (
@@ -117,8 +118,8 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => (
         ))}
       </ul>
       <p class="note">
-        From August 2018 (start of the backtest) to the latest pick on {turtle.asOf}. The lists before November 2026
-        are the ones used in the backtests.
+        From August 2018 (start of the backtest) to the latest pick on {turtle.asOf}, with the top-50 filter added on
+        29 November 2026 applied to all lists. These are the lists used in the backtests.
       </p>
     </div>
   </section>
