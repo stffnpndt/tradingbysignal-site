@@ -34,7 +34,7 @@ const diagrams: Record<string, any> = {
 };
 const Diagram = diagrams[s.id];
 
-const top30 = 'Coins: up to 20 a year, picked by a fixed rule from the 50 largest at the start of that year (the 30 largest in 2018 and 2019).';
+const top30 = 'Coins: every coin among the 50 largest at the start of the year that was also among the 50 largest one and two years earlier (the 30 largest in 2018 and 2019).';
 const backtestRuns: Record<string, { key: string; label: string; setup: string }[]> = {
   'tf-ichimoku': [{ key: 'tf-ichimoku', label: 'Bitcoin and Ether', setup: 'Bitcoin and Ether, one position each, 2x leverage.' }],
   'mr-atr': [{ key: 'mr-atr', label: 'Coins', setup: `${top30} Up to eight positions, 2x leverage.` }],
