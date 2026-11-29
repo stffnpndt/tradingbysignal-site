@@ -10,26 +10,23 @@ const inList = (c: string, y: number) => lists[String(y)].includes(c);
 const last = years[years.length - 1];
 const current = lists[String(last)];
 
-// Bump chart geometry (viewBox units)
-const W = 1000, H = 780, L = 70, R = 92, T = 34, B = 34;
+// Small multiples: one mini chart per coin (same scale for all)
+const W = 220, H = 110, L = 26, R = 26, T = 10, B = 20;
 const MAXR = 50;
 const x = (y: number) => L + ((y - years[0]) / (years.length - 1)) * (W - L - R);
 const yy = (r: number) => T + ((r - 1) / (MAXR - 1)) * (H - T - B);
 
 const lines = current.map((c) => {
   const pts = years.filter((y) => rank[c][String(y)]).map((y) => ({ y, r: rank[c][String(y)], on: inList(c, y) }));
-  const segs: string[] = [];
-  let cur = '';
+  let d = '';
   pts.forEach((p, i) => {
     const prev = pts[i - 1];
-    const cmd = prev && prev.y === p.y - 1 ? 'L' : 'M';
-    if (cmd === 'M' && cur) { segs.push(cur); cur = ''; }
-    cur += `${cmd}${x(p.y).toFixed(1)},${yy(p.r).toFixed(1)}`;
+    d += `${prev && prev.y === p.y - 1 ? 'L' : 'M'}${x(p.y).toFixed(1)},${yy(p.r).toFixed(1)}`;
   });
-  if (cur) segs.push(cur);
-  return { c, pts, d: segs.join(' ') };
+  const first = pts[0];
+  const lastP = pts[pts.length - 1];
+  return { c, pts, d, first, lastP };
 });
-const ticks = [1, 10, 20, 30, 40, 50];
 ---
 
 <Base
@@ -58,36 +55,32 @@ const ticks = [1, 10, 20, 30, 40, 50];
       <p class="lead">
         Rank by market value at the start of each year, among the 50 largest coins without stablecoins, gold,
         wrapped and exchange tokens (except BNB). A filled dot means the coin was in that year’s list, an open dot
-        that it was among the 50 largest but too new for the rule. Hover over or tap a line to follow one coin.
+        that it was among the 50 largest but too new for the rule. All charts use the same scale, from rank 1 at the top to rank 50 at the bottom.
       </p>
-      <div class="bump-scroll">
-        <svg class="bump" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Rank of the ${current.length} coins of ${last} from ${years[0]} to ${last}`}>
-          <g class="grid" aria-hidden="true">
-            {ticks.map((t) => (
-              <g>
-                <line x1={L} x2={W - R} y1={yy(t)} y2={yy(t)} />
-                <text x={L - 34} y={yy(t) + 4} class="tick">{t}</text>
-              </g>
-            ))}
-            {years.map((y) => (
-              <text x={x(y)} y={T - 14} class="year">{y}</text>
-            ))}
-          </g>
-          {lines.map((l) => (
-            <g class="coin" tabindex="0">
-              <path d={l.d} class="hit" />
-              <path d={l.d} class="ln" />
+      <ul class="multiples">
+        {lines.map((l) => (
+          <li>
+            <p class="m-head"><span class="m-coin">{l.c}</span><span class="m-rank">#{l.lastP.r} in {last}</span></p>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${l.c}: rank ${l.pts.map((p) => `${p.r} in ${p.y}`).join(', ')}`}>
+              <line class="m-grid" x1={L} x2={W - R} y1={yy(1)} y2={yy(1)} />
+              <line class="m-grid" x1={L} x2={W - R} y1={yy(25)} y2={yy(25)} />
+              <line class="m-grid" x1={L} x2={W - R} y1={yy(50)} y2={yy(50)} />
+              <text class="m-tick" x={L - 6} y={yy(1) + 3.5}>1</text>
+              <text class="m-tick" x={L - 6} y={yy(25) + 3.5}>25</text>
+              <text class="m-tick" x={L - 6} y={yy(50) + 3.5}>50</text>
+              <path class="m-line" d={l.d} />
               {l.pts.map((p) => (
-                <circle cx={x(p.y)} cy={yy(p.r)} r="4.5" class={p.on ? 'on' : 'off'}>
+                <circle cx={x(p.y)} cy={yy(p.r)} r="3.6" class={p.on ? 'on' : 'off'}>
                   <title>{`${l.c} ${p.y}: rank ${p.r}${p.on ? ', in the list' : ', not yet in the list'}`}</title>
                 </circle>
               ))}
-              <text x={W - R + 12} y={yy(rank[l.c][String(last)]) + 4} class="lab">{l.c}</text>
-            </g>
-          ))}
-        </svg>
-      </div>
-      <p class="note">Rank 1 = largest. Lines break where a coin was not among the 50 largest.</p>
+              <text class="m-year" x={x(years[0])} y={H - 4}>{years[0]}</text>
+              <text class="m-year" x={x(last)} y={H - 4}>{last}</text>
+            </svg>
+          </li>
+        ))}
+      </ul>
+      <p class="note">Rank 1 = largest. A line breaks where a coin was not among the 50 largest.</p>
     </div>
   </section>
 
@@ -211,85 +204,71 @@ const ticks = [1, 10, 20, 30, 40, 50];
     color: var(--muted);
   }
 
-  /* Bump chart */
-  .bump-scroll {
-    overflow-x: auto;
+  /* Small multiples */
+  .multiples {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 1.25rem 1.5rem;
   }
-  .bump {
+  .multiples li {
+    border-top: 1px solid var(--rule);
+    padding-top: 0.6rem;
+  }
+  .m-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 0.2rem;
+  }
+  .m-coin {
+    font-weight: 600;
+  }
+  .m-rank {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .multiples svg {
     display: block;
     width: 100%;
-    min-width: 40rem;
     height: auto;
+    overflow: visible;
   }
-  .grid line {
+  .m-grid {
     stroke: var(--rule);
     stroke-width: 1;
   }
-  .tick,
-  .year {
-    font-size: 13px;
+  .m-tick,
+  .m-year {
+    font-size: 10px;
     fill: var(--muted);
     font-family: var(--sans);
   }
-  .year {
+  .m-tick {
+    text-anchor: end;
+  }
+  .m-year {
     text-anchor: middle;
-    font-weight: 600;
-    fill: var(--ink-soft);
   }
-  .coin {
-    transition: opacity 0.15s;
-    outline: none;
-  }
-  .coin .ln {
+  .m-line {
     fill: none;
-    stroke: var(--ink-soft);
+    stroke: #8a6d33;
     stroke-width: 2;
     stroke-linejoin: round;
-    opacity: 0.55;
+    stroke-linecap: round;
   }
-  .coin .hit {
-    fill: none;
-    stroke: transparent;
-    stroke-width: 12;
-  }
-  .coin circle {
-    stroke: var(--fog);
-    stroke-width: 2;
-  }
-  .coin circle.on {
-    fill: var(--ink-soft);
-  }
-  .coin circle.off {
-    fill: var(--fog);
-    stroke: var(--ink-soft);
+  .multiples circle {
     stroke-width: 1.5;
   }
-  .lab {
-    font-size: 13px;
-    font-weight: 600;
-    fill: var(--ink);
-    font-family: var(--sans);
-  }
-  .bump:hover .coin,
-  .bump:focus-within .coin {
-    opacity: 0.18;
-  }
-  .bump .coin:hover,
-  .bump .coin:focus {
-    opacity: 1;
-  }
-  .bump .coin:hover .ln,
-  .bump .coin:focus .ln {
-    stroke: #8a6d33;
-    stroke-width: 3;
-    opacity: 1;
-  }
-  .bump .coin:hover circle.on,
-  .bump .coin:focus circle.on {
+  .multiples circle.on {
     fill: #8a6d33;
+    stroke: var(--fog);
   }
-  .bump .coin:hover circle.off,
-  .bump .coin:focus circle.off {
+  .multiples circle.off {
+    fill: var(--fog);
     stroke: #8a6d33;
   }
 
@@ -358,8 +337,3 @@ const ticks = [1, 10, 20, 30, 40, 50];
   }
 </style>
 
-<script>
-  // On narrow screens the chart scrolls sideways: start at the latest years, where the coin names are.
-  const sc = document.querySelector<HTMLElement>('.bump-scroll');
-  if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = sc.scrollWidth;
-</script>
