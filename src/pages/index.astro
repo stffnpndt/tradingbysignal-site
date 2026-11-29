@@ -23,7 +23,7 @@ const mon = (ym: string) => new Date(`${ym}-01`).toLocaleDateString('en-GB', { m
 const cellStyle = (v: number) => {
   const a = Math.min(Math.abs(v) * 1.6, 0.85);
   const rgb = v >= 0 ? '195, 160, 90' : '120, 150, 190';
-  return `background: rgba(${rgb}, ${a.toFixed(2)}); color: ${a > 0.5 ? '#1a1b1d' : '#e7e7e5'}`;
+  return `background: rgba(${rgb}, ${a.toFixed(2)}); color: ${a > 0.65 ? '#1a1b1d' : '#e7e7e5'}`;
 };
 const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100)}%`;
 
@@ -137,7 +137,7 @@ const pct = (v: number) => `${v < 0 ? '−' : '+'}${Math.round(Math.abs(v) * 100
 
       <h3 class="fw-title" id="correlation">How much the strategies move together</h3>
       <p class="section-intro">
-        Correlation of the strategies’ monthly results in the backtest, {mon(corr.from)} to {mon(corr.to)}
+        Correlation of the strategies’ monthly results in the backtest, {mon(corr.from)} to {mon(corr.to)}{' '}
         ({corr.months} months). 0 means a strategy’s good and bad months have nothing to do with another’s, 1 that
         they always come together. Most pairs are close to 0, which is why the portfolio is much calmer than any
         single strategy.
