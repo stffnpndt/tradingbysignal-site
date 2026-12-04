@@ -17,6 +17,7 @@ type F = {
   trades: number;
   wins: number;
   verdict: 'none' | 'within' | 'above' | 'below';
+  btc?: [string, number][];
   list?: { closed: string; coin: string; days: number; legs?: number; result: number; balance: number; strategy?: string }[];
   sizing?: { positions?: number; legs?: number; leverage?: number; strategies?: number; share?: number };
 };
@@ -191,14 +192,21 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
 
           <figure class="chart">
             <figcaption>Forward test against the backtest’s usual range</figcaption>
-            <div class="plot main" data-curve={JSON.stringify(d.curve)} data-band={JSON.stringify(d.band)} data-axis={JSON.stringify(d.axis ?? [])} data-start={d.startCapital} tabindex="0" role="img" aria-label={`Forward test since ${fmtDay(d.start)}: ${money(d.startCapital * (1 + d.ret))} from ${money(d.startCapital)}. ${verdictText[d.verdict]} of the backtest. Use the arrow keys to move through the days.`}></div>
+            <div class="plot main" data-curve={JSON.stringify(d.curve)} data-band={JSON.stringify(d.band)} data-axis={JSON.stringify(d.axis ?? [])} data-btc={JSON.stringify(d.btc ?? [])} data-start={d.startCapital} tabindex="0" role="img" aria-label={`Forward test since ${fmtDay(d.start)}: ${money(d.startCapital * (1 + d.ret))} from ${money(d.startCapital)}. ${verdictText[d.verdict]} of the backtest. Use the arrow keys to move through the days.`}></div>
             <p class="legend">
               <span class="item"><span class="key line"></span>Forward test</span>
               <span class="item"><span class="key area"></span>Backtest, middle 50% of all periods this long</span>
               <span class="item"><span class="key mid"></span>Backtest, typical</span>
+              {d.btc && d.btc.length > 0 && <span class="item"><span class="key btc"></span>Bitcoin, buy and hold</span>}
             </p>
             <p class="subcap">Drawdown from the previous high <span>(closed trades)</span></p>
             <div class="plot dd" aria-hidden="true"></div>
+            {d.btc && d.btc.length > 0 && (
+              <p class="legend">
+                <span class="item"><span class="key line"></span>Forward test</span>
+                <span class="item"><span class="key btc"></span>Bitcoin, buy and hold (no leverage, no fees, from the same start)</span>
+              </p>
+            )}
             {btWorst(it.key) !== undefined && (
               <p class="legend">
                 <span class="item">For comparison: the backtest’s worst drawdown on closed trades since 2018 was {pct(btWorst(it.key)!)}.</span>
@@ -395,6 +403,13 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
     font-weight: 400;
     color: var(--on-dark-muted);
   }
+  .plot :global(.btc) {
+    fill: none;
+    stroke: rgba(200, 203, 208, 0.75);
+    stroke-width: 1.6;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+  }
   .plot :global(.ddarea) {
     fill: rgba(155, 157, 161, 0.3);
   }
@@ -481,6 +496,9 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
   }
   .key.mid {
     border-top: 1px dashed rgba(195, 160, 90, 0.8);
+  }
+  .key.btc {
+    border-top: 2px dashed rgba(200, 203, 208, 0.75);
   }
   .tip {
     position: absolute;
@@ -671,6 +689,7 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
   function draw(plot: HTMLElement) {
     const curve: Pt[] = JSON.parse(plot.dataset.curve || '[]');
     const band: Bd[] = JSON.parse(plot.dataset.band || '[]');
+    const btc: Pt[] = JSON.parse(plot.dataset.btc || '[]');
     const cap = Number(plot.dataset.start || 10000);
     const tip = plot.parentElement!.querySelector<HTMLElement>('.tip')!;
     const W = plot.clientWidth;
@@ -688,7 +707,7 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
     const offB = Math.round((Date.parse(band[0][0]) - t0) / DAY);
     const offC = Math.round((Date.parse(curve[0][0]) - t0) / DAY);
     const X = (s: string) => m.l + ((Date.parse(s) - t0) / (t1 - t0 || 1)) * (W - m.l - m.r);
-    const vals = [...band.flatMap((b) => [b[1], b[3]]), ...curve.map((c) => c[1])];
+    const vals = [...band.flatMap((b) => [b[1], b[3]]), ...curve.map((c) => c[1]), ...btc.map((c) => c[1])];
     let lo = Math.min(...vals);
     let hi = Math.max(...vals);
     const pad = Math.max((hi - lo) * 0.08, 0.004);
@@ -728,6 +747,8 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
     const bot = band.map((b) => `${X(b[0]).toFixed(1)},${Y(b[1]).toFixed(1)}`).reverse();
     el('path', { class: 'band', d: `M${top.join('L')}L${bot.join('L')}Z` }, svg);
     el('path', { class: 'mid', d: 'M' + band.map((b) => `${X(b[0]).toFixed(1)},${Y(b[2]).toFixed(1)}`).join('L') }, svg);
+    // Bitcoin buy and hold from the same start (daily closes)
+    if (btc.length) el('path', { class: 'btc', d: 'M' + btc.map((c) => `${X(c[0]).toFixed(1)},${Y(c[1]).toFixed(1)}`).join('L') }, svg);
     // step line: the balance only changes when a trade closes
     let d = '';
     curve.forEach((c, i) => {
@@ -751,10 +772,15 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
       peak = Math.max(peak, c[1]);
       return c[1] / peak - 1;
     });
+    let bpk = 0;
+    const bdd = btc.map((c) => {
+      bpk = Math.max(bpk, c[1], 1);
+      return c[1] / bpk - 1;
+    });
     let cross2: Element | null = null;
     if (ddBox) {
       const H2 = ddBox.clientHeight;
-      const floor = Math.min(-0.05, Math.min(...dd) * 1.15);
+      const floor = Math.min(-0.05, Math.min(...dd, ...bdd) * 1.15);
       const Y2 = (v: number) => 6 + (v / floor) * (H2 - 6 - m.b);
       ddBox.replaceChildren();
       const s2 = el('svg', { viewBox: `0 0 ${W} ${H2}` }, ddBox);
@@ -776,6 +802,7 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
       });
       el('path', { class: 'ddarea', d: `${ln}V${Y2(0).toFixed(1)}H${X(curve[0][0]).toFixed(1)}Z` }, s2);
       el('path', { class: 'ddline', d: ln }, s2);
+      if (btc.length) el('path', { class: 'btc', d: 'M' + btc.map((c, i) => `${X(c[0]).toFixed(1)},${Y2(bdd[i]).toFixed(1)}`).join('L') }, s2);
       cross2 = el('line', { class: 'cross', y1: 6, y2: H2 - m.b, visibility: 'hidden' }, s2);
     }
     const dot = el('circle', { class: 'dot', r: 4, visibility: 'hidden' }, svg);
@@ -823,6 +850,11 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
         // from the highest balance so far (the drawdown chart below).
         const p = (x: number) => (Math.abs(x) < 0.00005 ? '0.00%' : `${x > 0 ? '+' : '−'}${(Math.abs(x) * 100).toFixed(2)}%`);
         tip.append(row('Since start', p(c[1] - 1)), row('From previous high', p(dd[cur - offC])));
+      }
+      const bi = btc.findIndex((x) => x[0] === iso(cur));
+      if (bi >= 0) {
+        const pb = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${(Math.abs(x) * 100).toFixed(2)}%`;
+        tip.append(row('Bitcoin, buy and hold', `${money(btc[bi][1] * cap)} (${pb(btc[bi][1] - 1)})`));
       }
       if (b) tip.append(row('Backtest range', `${money(b[1] * cap)} – ${money(b[3] * cap)}`), row('Backtest typical', money(b[2] * cap)));
       tip.hidden = false;

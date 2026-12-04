@@ -33,6 +33,9 @@ trades are listed per strategy (date, coin, holding time, price move of the trad
 its effect on the strategy's balance, both after fees; legs for the ladder strategies);
 no position sizes or open trades are published.
 
+Bitcoin buy and hold (forward-test charts): `build_forward.py` fetches the daily BTC-USDT closes from OKX's
+public API and keeps them in `src/data/btc-daily.json` (used as is when there is no internet).
+
 ## Backtests
 
 1. Put the portfolio backtest exports into `backtest-data/` as
