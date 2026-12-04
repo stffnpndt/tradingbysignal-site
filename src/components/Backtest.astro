@@ -5,6 +5,7 @@
 // carries the same story without JavaScript.
 import backtests from '../data/backtests.json';
 import MonthGrid from './MonthGrid.astro';
+import btcDaily from '../data/btc-daily.json';
 
 type Curve = [string, number, number, number]; // week, equity multiple, dd closed, dd intra-trade
 type Result = {
@@ -52,6 +53,26 @@ const hold = (d: number) => (d <= 1 ? 'About a day' : `About ${Math.round(d)} da
 const months = (days: number) => {
   const m = Math.round(days / 30.4);
   return m < 2 ? `${days} days` : m < 24 ? `${m} months` : `${(days / 365.25).toFixed(1)} years`;
+};
+// Bitcoin buy and hold on the same weeks as the curve, from the close of the
+// backtest's first day (not for the QQQ strategy, which trades a stock index).
+const btcCloses = Object.entries(btcDaily as Record<string, number>).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+const btcAt = (day: string) => {
+  let v: number | undefined;
+  for (const [d, c] of btcCloses) {
+    if (d > day) break;
+    v = c;
+  }
+  return v;
+};
+const btcLine = (key: string, d: Result): [string, number][] => {
+  if (key.endsWith('qqq')) return [];
+  const base = btcAt(d.start);
+  if (!base || btcCloses[0][0] > d.start) return [];
+  return d.curve.map((p) => {
+    const v = btcAt(p[0]);
+    return [p[0], v ? Math.round((v / base) * 1e4) / 1e4 : NaN] as [string, number];
+  }).filter((p) => p[1] === p[1]);
 };
 const uid = `bt-${items.map((i) => i.key).join('-')}`;
 const monthGrid = (d: Result) => {
@@ -130,10 +151,16 @@ const monthGrid = (d: Result) => {
           </dl>
 
           <div class="grid">
-            <div class="charts" data-curve={JSON.stringify(d.curve)} data-start={d.startCapital} data-positions={d.positions ? JSON.stringify(d.positions) : undefined} data-max={d.maxOpen}>
+            <div class="charts" data-curve={JSON.stringify(d.curve)} data-btc={JSON.stringify(btcLine(it.key, d))} data-start={d.startCapital} data-positions={d.positions ? JSON.stringify(d.positions) : undefined} data-max={d.maxOpen}>
               <figure class="chart">
                 <figcaption>Growth of {cap} <span>(log scale)</span></figcaption>
                 <div class="plot eq" tabindex="0" role="img" aria-label={`Growth of ${cap} from ${fmtMonth(d.start)} to ${fmtMonth(d.end)}, ending at ${money(d.startCapital * d.multiple)}. Use the arrow keys to move through the weeks.`}></div>
+                {btcLine(it.key, d).length > 0 && (
+                  <p class="legend">
+                    <span class="item"><span class="key line"></span>Backtest</span>
+                    <span class="item"><span class="key btc"></span>Bitcoin, buy and hold (no leverage, no fees, from the same start)</span>
+                  </p>
+                )}
               </figure>
               <figure class="chart">
                 <figcaption>Drawdown from the previous high</figcaption>
@@ -141,6 +168,7 @@ const monthGrid = (d: Result) => {
                 <p class="legend">
                   <span class="item"><span class="key area"></span>Including open trades at their lowest point</span>
                   <span class="item"><span class="key line"></span>Closed trades only</span>
+                  {btcLine(it.key, d).length > 0 && <span class="item"><span class="key btc"></span>Bitcoin, buy and hold</span>}
                 </p>
               </figure>
               {d.positions && (
@@ -322,6 +350,13 @@ const monthGrid = (d: Result) => {
     stroke-width: 2;
     stroke-linejoin: round;
   }
+  .plot :global(.btc) {
+    fill: none;
+    stroke: rgba(200, 203, 208, 0.7);
+    stroke-width: 1.4;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+  }
   .plot :global(.area) {
     fill: rgba(155, 157, 161, 0.35);
   }
@@ -362,6 +397,9 @@ const monthGrid = (d: Result) => {
   .key.line {
     height: 2px;
     background: var(--gold-bright);
+  }
+  .key.btc {
+    border-top: 2px dashed rgba(200, 203, 208, 0.75);
   }
   .tip {
     position: absolute;
@@ -511,6 +549,8 @@ const monthGrid = (d: Result) => {
 
   function draw(box: HTMLElement) {
     const data: Pt[] = JSON.parse(box.dataset.curve || '[]');
+    const btc: [string, number][] = JSON.parse(box.dataset.btc || '[]');
+    const btcBy = new Map(btc);
     const cap = Number(box.dataset.start || 10000);
     if (!data.length) return;
     const eqBox = box.querySelector<HTMLElement>('.plot.eq')!;
@@ -532,7 +572,7 @@ const monthGrid = (d: Result) => {
     const H1 = eqBox.clientHeight;
     const top = 8;
     const bot = 22;
-    const vals = data.map((p) => p[1] * cap);
+    const vals = [...data.map((p) => p[1] * cap), ...btc.map((p) => p[1] * cap)];
     const lo = Math.log10(Math.min(...vals) * 0.92);
     const hi = Math.log10(Math.max(...vals) * 1.08);
     const Y1 = (v: number) => top + (1 - (Math.log10(v) - lo) / (hi - lo)) * (H1 - top - bot);
@@ -557,13 +597,19 @@ const monthGrid = (d: Result) => {
       const tx = el('text', { class: 'tick', x, y: H1 - 4, 'text-anchor': 'middle' }, s1);
       tx.textContent = String(y);
     });
+    if (btc.length) el('path', { class: 'btc', d: 'M' + btc.map((p) => `${X(p[0]).toFixed(1)},${Y1(p[1] * cap).toFixed(1)}`).join('L') }, s1);
     el('path', { class: 'line', d: 'M' + data.map((p) => `${X(p[0]).toFixed(1)},${Y1(p[1] * cap).toFixed(1)}`).join('L') }, s1);
     const cross1 = el('line', { class: 'cross', y1: top, y2: H1 - bot, visibility: 'hidden' }, s1);
     const dot = el('circle', { class: 'dot', r: 4.5, visibility: 'hidden' }, s1);
 
     // --- Drawdown -----------------------------------------------------------
     const H2 = ddBox.clientHeight;
-    const minDd = Math.min(...data.map((p) => p[3]));
+    let bpk = 0;
+    const bdd = btc.map((p) => {
+      bpk = Math.max(bpk, p[1], 1);
+      return p[1] / bpk - 1;
+    });
+    const minDd = Math.min(...data.map((p) => p[3]), ...bdd);
     const floor = Math.min(-0.1, Math.floor((minDd * 100) / 10) * 0.1);
     const Y2 = (v: number) => 4 + (v / floor) * (H2 - 4 - bot);
     ddBox.replaceChildren();
@@ -585,6 +631,7 @@ const monthGrid = (d: Result) => {
       `L${X(data[data.length - 1][0]).toFixed(1)},${Y2(0)}Z`;
     el('path', { class: 'area', d: area }, s2);
     el('path', { class: 'line', d: 'M' + data.map((p) => `${X(p[0]).toFixed(1)},${Y2(p[2]).toFixed(1)}`).join('L') }, s2);
+    if (btc.length) el('path', { class: 'btc', d: 'M' + btc.map((p, i) => `${X(p[0]).toFixed(1)},${Y2(bdd[i]).toFixed(1)}`).join('L') }, s2);
     const cross2 = el('line', { class: 'cross', y1: 4, y2: H2 - bot, visibility: 'hidden' }, s2);
 
     // --- Positions open (optional) --------------------------------------------
@@ -653,6 +700,8 @@ const monthGrid = (d: Result) => {
         return r;
       };
       tip.append(head, val, row('Drawdown, closed', pct(p[2])), row('Incl. open trades', pct(p[3])));
+      const bv = btcBy.get(p[0]);
+      if (bv !== undefined) tip.append(row('Bitcoin, buy and hold', money(bv * cap)));
       if (cross3) tip.append(row('Positions open, max', `${pos[cur]} of ${maxOpen}`));
       tip.hidden = false;
       const tw = tip.offsetWidth;
