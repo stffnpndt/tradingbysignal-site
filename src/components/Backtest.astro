@@ -548,8 +548,12 @@ const monthGrid = (d: Result) => {
   });
 
   function draw(box: HTMLElement) {
-    const data: Pt[] = JSON.parse(box.dataset.curve || '[]');
-    const btc: [string, number][] = JSON.parse(box.dataset.btc || '[]');
+    const weeks: Pt[] = JSON.parse(box.dataset.curve || '[]');
+    const btcWeeks: [string, number][] = JSON.parse(box.dataset.btc || '[]');
+    // A first point on the backtest's first day: starting balance, no drawdown.
+    const first = box.dataset.from && weeks.length && box.dataset.from < weeks[0][0] ? box.dataset.from : '';
+    const data: Pt[] = first ? [[first, 1, 0, 0], ...weeks] : weeks;
+    const btc: [string, number][] = first && btcWeeks.length ? [[first, 1], ...btcWeeks] : btcWeeks;
     const btcBy = new Map(btc);
     const cap = Number(box.dataset.start || 10000);
     if (!data.length) return;
@@ -561,8 +565,7 @@ const monthGrid = (d: Result) => {
     const m = { l: 52, r: 8 };
     // The axis starts on the backtest's first day, where both lines start at the
     // starting capital; the weekly points that follow are end-of-week values.
-    const from = box.dataset.from && box.dataset.from < data[0][0] ? box.dataset.from : data[0][0];
-    const t0 = Date.parse(from);
+    const t0 = Date.parse(data[0][0]);
     const t1 = Date.parse(data[data.length - 1][0]);
     const X = (s: string) => m.l + ((Date.parse(s) - t0) / (t1 - t0)) * (W - m.l - m.r);
 
@@ -600,9 +603,8 @@ const monthGrid = (d: Result) => {
       const tx = el('text', { class: 'tick', x, y: H1 - 4, 'text-anchor': 'middle' }, s1);
       tx.textContent = String(y);
     });
-    const startPt = `M${X(from).toFixed(1)},${Y1(cap).toFixed(1)}L`;
-    if (btc.length) el('path', { class: 'btc', d: startPt + btc.map((p) => `${X(p[0]).toFixed(1)},${Y1(p[1] * cap).toFixed(1)}`).join('L') }, s1);
-    el('path', { class: 'line', d: startPt + data.map((p) => `${X(p[0]).toFixed(1)},${Y1(p[1] * cap).toFixed(1)}`).join('L') }, s1);
+    if (btc.length) el('path', { class: 'btc', d: 'M' + btc.map((p) => `${X(p[0]).toFixed(1)},${Y1(p[1] * cap).toFixed(1)}`).join('L') }, s1);
+    el('path', { class: 'line', d: 'M' + data.map((p) => `${X(p[0]).toFixed(1)},${Y1(p[1] * cap).toFixed(1)}`).join('L') }, s1);
     const cross1 = el('line', { class: 'cross', y1: top, y2: H1 - bot, visibility: 'hidden' }, s1);
     const dot = el('circle', { class: 'dot', r: 4.5, visibility: 'hidden' }, s1);
 
@@ -630,18 +632,18 @@ const monthGrid = (d: Result) => {
       tx.textContent = String(y);
     });
     const area =
-      `M${X(from).toFixed(1)},${Y2(0)}` +
+      `M${X(data[0][0]).toFixed(1)},${Y2(0)}` +
       data.map((p) => `L${X(p[0]).toFixed(1)},${Y2(p[3]).toFixed(1)}`).join('') +
       `L${X(data[data.length - 1][0]).toFixed(1)},${Y2(0)}Z`;
     el('path', { class: 'area', d: area }, s2);
-    const start0 = `M${X(from).toFixed(1)},${Y2(0).toFixed(1)}L`;
-    el('path', { class: 'line', d: start0 + data.map((p) => `${X(p[0]).toFixed(1)},${Y2(p[2]).toFixed(1)}`).join('L') }, s2);
-    if (btc.length) el('path', { class: 'btc', d: start0 + btc.map((p, i) => `${X(p[0]).toFixed(1)},${Y2(bdd[i]).toFixed(1)}`).join('L') }, s2);
+    el('path', { class: 'line', d: 'M' + data.map((p) => `${X(p[0]).toFixed(1)},${Y2(p[2]).toFixed(1)}`).join('L') }, s2);
+    if (btc.length) el('path', { class: 'btc', d: 'M' + btc.map((p, i) => `${X(p[0]).toFixed(1)},${Y2(bdd[i]).toFixed(1)}`).join('L') }, s2);
     const cross2 = el('line', { class: 'cross', y1: 4, y2: H2 - bot, visibility: 'hidden' }, s2);
 
     // --- Positions open (optional) --------------------------------------------
     const posBox = box.querySelector<HTMLElement>('.plot.pos');
-    const pos: number[] = JSON.parse(box.dataset.positions || '[]');
+    const posWeeks: number[] = JSON.parse(box.dataset.positions || '[]');
+    const pos: number[] = first && posWeeks.length ? [0, ...posWeeks] : posWeeks;
     const maxOpen = Number(box.dataset.max || 1);
     let cross3: Element | null = null;
     if (posBox && pos.length === data.length) {
@@ -691,7 +693,7 @@ const monthGrid = (d: Result) => {
 
       tip.replaceChildren();
       const head = document.createElement('div');
-      head.textContent = `End of week, ${dateFmt.format(new Date(Date.parse(p[0])))}`;
+      head.textContent = dateFmt.format(new Date(Date.parse(p[0])));
       const val = document.createElement('strong');
       val.textContent = money(p[1] * cap);
       const row = (label: string, v: string) => {
