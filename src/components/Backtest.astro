@@ -691,7 +691,7 @@ const monthGrid = (d: Result) => {
 
       tip.replaceChildren();
       const head = document.createElement('div');
-      head.textContent = `Week of ${dateFmt.format(new Date(Date.parse(p[0]) - 6 * 864e5))}`;
+      head.textContent = `End of week, ${dateFmt.format(new Date(Date.parse(p[0])))}`;
       const val = document.createElement('strong');
       val.textContent = money(p[1] * cap);
       const row = (label: string, v: string) => {
