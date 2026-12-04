@@ -26,11 +26,13 @@ const path = (c: [string, number, number, number][]) =>
 const years: { label: string; x: number; minor: boolean }[] = [];
 for (let y = 2018; y <= new Date(t1).getUTCFullYear(); y++) {
   const x = (X(`${y}-01-01`) / W) * 100;
-  if (x >= 0 && x <= 92) years.push({ label: String(y), x, minor: y % 2 === 1 });
+  if (x >= 0 && x <= 86) years.push({ label: String(y), x, minor: y % 2 === 1 });
 }
 const lines = strands.map((s, i) => ({ ...s, i, d: path(s.d.curve) }));
 const allPath = path(all.curve);
 const end = all.curve[all.curve.length - 1];
+// The end of the axis: the month and year the backtests run to.
+const endLabel = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${end[0]}T00:00:00Z`));
 ---
 
 <figure class="thread" aria-labelledby="thread-caption">
@@ -38,7 +40,7 @@ const end = all.curve[all.curve.length - 1];
     {years.map((y) => (
       <span class:list={['year', { edge: y.x < 2, minor: y.minor }]} style={`left:${y.x}%`}>{y.label}</span>
     ))}
-    <span class="today" style="left:100%">Today</span>
+    <span class="today" style="left:100%">{endLabel}</span>
   </div>
 
   <div class="plot">
