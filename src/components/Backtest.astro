@@ -606,7 +606,7 @@ const monthGrid = (d: Result) => {
       tx.textContent = short(v);
     }
     years.forEach((y, i) => {
-      if (i % step) return;
+      if ((years.length - 1 - i) % step) return; // always label the latest year
       const x = X(`${y}-01-01`);
       const tx = el('text', { class: 'tick', x, y: H1 - 4, 'text-anchor': 'middle' }, s1);
       tx.textContent = String(y);
@@ -635,7 +635,7 @@ const monthGrid = (d: Result) => {
       tx.textContent = v === 0 ? '0%' : `−${Math.round(-v * 100)}%`;
     }
     years.forEach((y, i) => {
-      if (i % step) return;
+      if ((years.length - 1 - i) % step) return; // always label the latest year
       const tx = el('text', { class: 'tick', x: X(`${y}-01-01`), y: H2 - 4, 'text-anchor': 'middle' }, s2);
       tx.textContent = String(y);
     });
@@ -666,7 +666,7 @@ const monthGrid = (d: Result) => {
         tx.textContent = String(v);
       }
       years.forEach((y, i) => {
-        if (i % step) return;
+        if ((years.length - 1 - i) % step) return; // always label the latest year
         const tx = el('text', { class: 'tick', x: X(`${y}-01-01`), y: H3 - 4, 'text-anchor': 'middle' }, s3);
         tx.textContent = String(y);
       });
