@@ -294,10 +294,10 @@ def btc_closes(first: pd.Timestamp) -> pd.Series:
 
 
 def btc_line(btc: pd.Series, start: pd.Timestamp, days: pd.DatetimeIndex) -> list:
-    """Bitcoin buy and hold from the start: close of each day / close of the day before the start."""
-    if btc.empty or (start - pd.Timedelta(days=1)) not in btc.index:
+    """Bitcoin buy and hold from the start: close of each day / close of the start day, so both lines start at the start capital."""
+    if btc.empty or start not in btc.index:
         return []
-    base = btc[start - pd.Timedelta(days=1)]
+    base = btc[start]
     s = btc.reindex(days).ffill()
     return [[d.strftime("%Y-%m-%d"), round(float(v / base), 5)] for d, v in s.items() if v == v]
 
