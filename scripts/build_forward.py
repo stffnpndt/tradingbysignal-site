@@ -65,7 +65,7 @@ def start_of(key):
     return max(START, STRATEGY_START.get(key, START))
 CAPITAL = 10_000.0
 FEE = 0.001
-BTC_CACHE = os.path.join(ROOT, "src", "data", "btc-daily.json")   # Bitcoin daily closes (OKX BTC-USDT, UTC days)
+BTC_CACHE = os.path.join(ROOT, "src", "data", "btc-daily.json")   # Bitcoin daily closes since 2018 (Binance, then OKX BTC-USDT; UTC days)
 LOOKAHEAD = 7  # draw the backtest band this many days past the last day (a short look ahead keeps the scale tight)
 
 # Same limits as in the backtests: (max positions, legs per position, leverage).
@@ -283,10 +283,9 @@ def btc_closes(first: pd.Timestamp) -> pd.Series:
                 break
         if got:
             cache.update(got)
-            keep = {d: v for d, v in sorted(cache.items()) if d >= (first - pd.Timedelta(days=7)).strftime("%Y-%m-%d")}
+            cache = dict(sorted(cache.items()))  # full history since 2018: the backtest charts use it too
             with open(BTC_CACHE, "w") as f:
-                json.dump(keep, f, indent=0)
-            cache = keep
+                json.dump(cache, f, separators=(",", ":"))
     except Exception as e:  # noqa: BLE001 - no internet: use the stored closes
         print(f"Bitcoin prices not fetched ({e}); using {os.path.basename(BTC_CACHE)}")
     s = pd.Series({pd.Timestamp(d): v for d, v in cache.items()}).sort_index()
