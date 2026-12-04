@@ -583,12 +583,17 @@ const monthGrid = (d: Result) => {
     const step = W < 520 ? 2 : 1;
     // The start year is labelled at the start of the chart; on narrow screens
     // every second year after it, counted back from the latest year.
+    // A start in the first weeks of January counts as a regular year tick, so
+    // the labels stay evenly spaced; a later start gets its own label at the edge.
     const x0 = X(data[0][0]);
-    const yearTicks = [{ label: String(new Date(t0).getUTCFullYear()), x: x0, anchor: 'start' }];
-    years.forEach((y, i) => {
-      if ((years.length - 1 - i) % step) return;
-      const x = X(`${y}-01-01`);
-      if (x - 14 < x0 + 32) return; // too close to the start label
+    const y0 = new Date(t0).getUTCFullYear();
+    const janStart = new Date(t0).getUTCMonth() === 0;
+    const all = janStart ? [y0, ...years] : years;
+    const yearTicks: { label: string; x: number; anchor: string }[] = janStart ? [] : [{ label: String(y0), x: x0, anchor: 'start' }];
+    all.forEach((y, i) => {
+      if ((all.length - 1 - i) % step) return;
+      const x = y === y0 ? x0 : X(`${y}-01-01`);
+      if (!janStart && x - 14 < x0 + 32) return; // too close to the start label
       yearTicks.push({ label: String(y), x, anchor: 'middle' });
     });
     const drawYears = (svg: Element, y: number) => {

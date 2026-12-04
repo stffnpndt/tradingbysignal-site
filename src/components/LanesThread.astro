@@ -31,8 +31,8 @@ for (let y = 2018; y <= new Date(t1).getUTCFullYear(); y++) {
 const lines = strands.map((s, i) => ({ ...s, i, d: path(s.d.curve) }));
 const allPath = path(all.curve);
 const end = all.curve[all.curve.length - 1];
-// The end of the axis: the month and year the backtests run to.
-const endLabel = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${end[0]}T00:00:00Z`));
+// The end of the axis: the year the backtests run to.
+const endLabel = end[0].slice(0, 4);
 ---
 
 <figure class="thread" aria-labelledby="thread-caption">
