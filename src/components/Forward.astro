@@ -204,7 +204,7 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
             {d.btc && d.btc.length > 0 && (
               <p class="legend">
                 <span class="item"><span class="key line"></span>Forward test</span>
-                <span class="item"><span class="key btc"></span>Bitcoin, buy and hold (no leverage, no fees, from the same start)</span>
+                <span class="item long"><span class="key btc"></span><span>Bitcoin, buy and hold (no leverage, no fees, from the same start)</span></span>
               </p>
             )}
             {btWorst(it.key) !== undefined && (
@@ -557,6 +557,14 @@ const uid = `fw-${items.map((i) => i.key).join('-')}`;
   }
   .trades td {
     white-space: nowrap;
+  }
+  .legend .item.long {
+    white-space: normal;
+    align-items: flex-start;
+  }
+  .legend .item.long .key {
+    flex: none;
+    margin-top: 0.6em;
   }
   .trades td.coin {
     color: var(--on-dark);
