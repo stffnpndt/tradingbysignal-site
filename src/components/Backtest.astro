@@ -158,7 +158,7 @@ const monthGrid = (d: Result) => {
                 {btcLine(it.key, d).length > 0 && (
                   <p class="legend">
                     <span class="item"><span class="key line"></span>Backtest</span>
-                    <span class="item"><span class="key btc"></span>Bitcoin, buy and hold (no leverage, no fees, from the same start)</span>
+                    <span class="item long"><span class="key btc"></span><span>Bitcoin, buy and hold (no leverage, no fees, from the same start)</span></span>
                   </p>
                 )}
               </figure>
@@ -393,6 +393,14 @@ const monthGrid = (d: Result) => {
     gap: 0.5rem;
     margin-right: 1rem;
     white-space: nowrap;
+  }
+  .legend .item.long {
+    white-space: normal;
+    align-items: flex-start;
+  }
+  .legend .item.long .key {
+    flex: none;
+    margin-top: 0.6em;
   }
   .key.line {
     height: 2px;
