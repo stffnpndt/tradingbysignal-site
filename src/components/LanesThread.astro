@@ -26,7 +26,7 @@ const path = (c: [string, number, number, number][]) =>
 const years: { label: string; x: number; minor: boolean }[] = [];
 for (let y = 2018; y <= new Date(t1).getUTCFullYear(); y++) {
   const x = (X(`${y}-01-01`) / W) * 100;
-  if (x >= 0 && x <= 88) years.push({ label: String(y), x, minor: y % 2 === 1 });
+  if (x >= 0 && x <= 100) years.push({ label: String(y), x, minor: y % 2 === 1 });
 }
 const lines = strands.map((s, i) => ({ ...s, i, d: path(s.d.curve) }));
 const allPath = path(all.curve);
@@ -36,9 +36,8 @@ const end = all.curve[all.curve.length - 1];
 <figure class="thread" aria-labelledby="thread-caption">
   <div class="axis" aria-hidden="true">
     {years.map((y) => (
-      <span class:list={['year', { edge: y.x < 2, minor: y.minor }]} style={`left:${y.x}%`}>{y.label}</span>
+      <span class:list={['year', { edge: y.x < 2, minor: y.minor, last: y === years[years.length - 1] }]} style={`left:${y.x}%`}>{y.label}</span>
     ))}
-    <span class="today" style="left:100%">Today</span>
   </div>
 
   <div class="plot">
@@ -93,8 +92,13 @@ const end = all.curve[all.curve.length - 1];
   .year.edge {
     transform: none;
   }
+  .year.last {
+    color: var(--gold-bright);
+    font-weight: 600;
+  }
   .today {
     transform: translateX(-100%);
+    white-space: nowrap;
     color: var(--gold-bright);
     font-weight: 600;
   }
