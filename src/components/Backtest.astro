@@ -151,7 +151,7 @@ const monthGrid = (d: Result) => {
           </dl>
 
           <div class="grid">
-            <div class="charts" data-curve={JSON.stringify(d.curve)} data-btc={JSON.stringify(btcLine(it.key, d))} data-start={d.startCapital} data-positions={d.positions ? JSON.stringify(d.positions) : undefined} data-max={d.maxOpen}>
+            <div class="charts" data-curve={JSON.stringify(d.curve)} data-btc={JSON.stringify(btcLine(it.key, d))} data-start={d.startCapital} data-from={d.start} data-positions={d.positions ? JSON.stringify(d.positions) : undefined} data-max={d.maxOpen}>
               <figure class="chart">
                 <figcaption>Growth of {cap} <span>(log scale)</span></figcaption>
                 <div class="plot eq" tabindex="0" role="img" aria-label={`Growth of ${cap} from ${fmtMonth(d.start)} to ${fmtMonth(d.end)}, ending at ${money(d.startCapital * d.multiple)}. Use the arrow keys to move through the weeks.`}></div>
@@ -548,8 +548,12 @@ const monthGrid = (d: Result) => {
   });
 
   function draw(box: HTMLElement) {
-    const data: Pt[] = JSON.parse(box.dataset.curve || '[]');
-    const btc: [string, number][] = JSON.parse(box.dataset.btc || '[]');
+    const weeks: Pt[] = JSON.parse(box.dataset.curve || '[]');
+    const btcWeeks: [string, number][] = JSON.parse(box.dataset.btc || '[]');
+    // A first point on the backtest's first day: starting balance, no drawdown.
+    const first = box.dataset.from && weeks.length && box.dataset.from < weeks[0][0] ? box.dataset.from : '';
+    const data: Pt[] = first ? [[first, 1, 0, 0], ...weeks] : weeks;
+    const btc: [string, number][] = first && btcWeeks.length ? [[first, 1], ...btcWeeks] : btcWeeks;
     const btcBy = new Map(btc);
     const cap = Number(box.dataset.start || 10000);
     if (!data.length) return;
@@ -559,6 +563,8 @@ const monthGrid = (d: Result) => {
     const W = eqBox.clientWidth;
     if (!W) return;
     const m = { l: 52, r: 8 };
+    // The axis starts on the backtest's first day, where both lines start at the
+    // starting capital; the weekly points that follow are end-of-week values.
     const t0 = Date.parse(data[0][0]);
     const t1 = Date.parse(data[data.length - 1][0]);
     const X = (s: string) => m.l + ((Date.parse(s) - t0) / (t1 - t0)) * (W - m.l - m.r);
@@ -573,7 +579,7 @@ const monthGrid = (d: Result) => {
     const top = 8;
     const bot = 22;
     const vals = [...data.map((p) => p[1] * cap), ...btc.map((p) => p[1] * cap)];
-    const lo = Math.log10(Math.min(...vals) * 0.92);
+    const lo = Math.log10(Math.min(...vals, cap) * 0.92);
     const hi = Math.log10(Math.max(...vals) * 1.08);
     const Y1 = (v: number) => top + (1 - (Math.log10(v) - lo) / (hi - lo)) * (H1 - top - bot);
     eqBox.replaceChildren();
@@ -636,7 +642,8 @@ const monthGrid = (d: Result) => {
 
     // --- Positions open (optional) --------------------------------------------
     const posBox = box.querySelector<HTMLElement>('.plot.pos');
-    const pos: number[] = JSON.parse(box.dataset.positions || '[]');
+    const posWeeks: number[] = JSON.parse(box.dataset.positions || '[]');
+    const pos: number[] = first && posWeeks.length ? [0, ...posWeeks] : posWeeks;
     const maxOpen = Number(box.dataset.max || 1);
     let cross3: Element | null = null;
     if (posBox && pos.length === data.length) {
@@ -686,7 +693,7 @@ const monthGrid = (d: Result) => {
 
       tip.replaceChildren();
       const head = document.createElement('div');
-      head.textContent = `Week of ${dateFmt.format(new Date(Date.parse(p[0]) - 6 * 864e5))}`;
+      head.textContent = dateFmt.format(new Date(Date.parse(p[0])));
       const val = document.createElement('strong');
       val.textContent = money(p[1] * cap);
       const row = (label: string, v: string) => {
