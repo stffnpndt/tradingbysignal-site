@@ -65,6 +65,7 @@ def start_of(key):
     return max(START, STRATEGY_START.get(key, START))
 CAPITAL = 10_000.0
 FEE = 0.001
+BTC_CACHE = os.path.join(ROOT, "src", "data", "btc-daily.json")   # Bitcoin daily closes (OKX BTC-USDT, UTC days)
 LOOKAHEAD = 7  # draw the backtest band this many days past the last day (a short look ahead keeps the scale tight)
 
 # Same limits as in the backtests: (max positions, legs per position, leverage).
@@ -256,6 +257,51 @@ def verdict(value, lo, hi, n_trades):
     return "within"
 
 
+def btc_closes(first: pd.Timestamp) -> pd.Series:
+    """Bitcoin daily closes (OKX BTC-USDT, completed UTC days) from `first` on, for the buy-and-hold comparison.
+    Fetched from OKX's public API and kept in src/data/btc-daily.json, so a build without internet still works."""
+    import urllib.request
+    try:
+        with open(BTC_CACHE) as f:
+            cache = json.load(f)
+    except (OSError, ValueError):
+        cache = {}
+    try:
+        after, got = "", {}
+        for _ in range(20):                      # 100 days per page, newest first
+            url = ("https://www.okx.com/api/v5/market/history-candles?instId=BTC-USDT&bar=1Dutc&limit=100"
+                   + (f"&after={after}" if after else ""))
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (tradingbysignal build_forward)"})
+            rows = json.load(urllib.request.urlopen(req, timeout=20)).get("data", [])
+            if not rows:
+                break
+            for r in rows:
+                if r[8] == "1":                  # completed candles only
+                    got[pd.Timestamp(int(r[0]), unit="ms").strftime("%Y-%m-%d")] = float(r[4])
+            after = rows[-1][0]
+            if pd.Timestamp(int(after), unit="ms") <= first:
+                break
+        if got:
+            cache.update(got)
+            keep = {d: v for d, v in sorted(cache.items()) if d >= (first - pd.Timedelta(days=7)).strftime("%Y-%m-%d")}
+            with open(BTC_CACHE, "w") as f:
+                json.dump(keep, f, indent=0)
+            cache = keep
+    except Exception as e:  # noqa: BLE001 - no internet: use the stored closes
+        print(f"Bitcoin prices not fetched ({e}); using {os.path.basename(BTC_CACHE)}")
+    s = pd.Series({pd.Timestamp(d): v for d, v in cache.items()}).sort_index()
+    return s[s.index >= first]
+
+
+def btc_line(btc: pd.Series, start: pd.Timestamp, days: pd.DatetimeIndex) -> list:
+    """Bitcoin buy and hold from the start: close of each day / close of the day before the start."""
+    if btc.empty or (start - pd.Timedelta(days=1)) not in btc.index:
+        return []
+    base = btc[start - pd.Timedelta(days=1)]
+    s = btc.reindex(days).ffill()
+    return [[d.strftime("%Y-%m-%d"), round(float(v / base), 5)] for d, v in s.items() if v == v]
+
+
 def main():
     if "--bands" in sys.argv:
         build_bands()
@@ -265,6 +311,7 @@ def main():
     days = pd.date_range(START, as_of, freq="D")
     horizon, bands = load_bands(len(days) - 1 + LOOKAHEAD, len(days) - 1)
     band_days = pd.date_range(START, START + pd.Timedelta(days=horizon), freq="D")
+    btc = btc_closes(START - pd.Timedelta(days=1))
 
     data, sleeves = {}, {}
     for key in SETTINGS:
@@ -280,6 +327,7 @@ def main():
         data[key] = pack(curve, results, bands[key][: len(k_band_days)], k_band_days, as_of, start=s0,
                          axis=(band_days[0], band_days[-1]))
         data[key]["list"] = trades
+        data[key]["btc"] = btc_line(btc, s0, k_days)
         max_pos, n_legs, lev = SETTINGS[key]
         data[key]["sizing"] = {"positions": max_pos, "legs": n_legs, "leverage": lev}
         if key in POSITION_SHARE:
@@ -310,6 +358,7 @@ def main():
     # On the portfolio, "balance" is the trade's effect on the whole portfolio:
     # its effect on its strategy times that strategy's share when the trade opened.
     data["portfolio"]["sizing"] = {"strategies": len(SETTINGS)}
+    data["portfolio"]["btc"] = btc_line(btc, START, days)
     data["portfolio"]["list"] = sorted(
         ({**t, "strategy": k, "balance": round(t["balance"] * weight[max(t["_opened"], start_of(k))][k], 5)}
          for k in SETTINGS for t in data[k]["list"]),
