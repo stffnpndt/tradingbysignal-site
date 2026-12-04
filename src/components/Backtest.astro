@@ -588,7 +588,7 @@ const monthGrid = (d: Result) => {
     years.forEach((y, i) => {
       if ((years.length - 1 - i) % step) return;
       const x = X(`${y}-01-01`);
-      if (x - 16 < x0 + 34) return; // too close to the start label
+      if (x - 14 < x0 + 32) return; // too close to the start label
       yearTicks.push({ label: String(y), x, anchor: 'middle' });
     });
     const drawYears = (svg: Element, y: number) => {
