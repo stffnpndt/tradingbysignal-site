@@ -26,7 +26,7 @@ const path = (c: [string, number, number, number][]) =>
 const years: { label: string; x: number; minor: boolean }[] = [];
 for (let y = 2018; y <= new Date(t1).getUTCFullYear(); y++) {
   const x = (X(`${y}-01-01`) / W) * 100;
-  if (x >= 0 && x <= 88) years.push({ label: String(y), x, minor: y % 2 === 1 });
+  if (x >= 0 && x <= 92) years.push({ label: String(y), x, minor: y % 2 === 1 });
 }
 const lines = strands.map((s, i) => ({ ...s, i, d: path(s.d.curve) }));
 const allPath = path(all.curve);

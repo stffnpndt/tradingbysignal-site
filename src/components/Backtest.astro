@@ -581,6 +581,19 @@ const monthGrid = (d: Result) => {
     const years: number[] = [];
     for (let y = new Date(t0).getUTCFullYear() + 1; y <= new Date(t1).getUTCFullYear(); y++) years.push(y);
     const step = W < 520 ? 2 : 1;
+    // The start year is labelled at the start of the chart; on narrow screens
+    // every second year after it, counted back from the latest year.
+    const x0 = X(data[0][0]);
+    const yearTicks = [{ label: String(new Date(t0).getUTCFullYear()), x: x0, anchor: 'start' }];
+    years.forEach((y, i) => {
+      if ((years.length - 1 - i) % step) return;
+      const x = X(`${y}-01-01`);
+      if (x - 16 < x0 + 34) return; // too close to the start label
+      yearTicks.push({ label: String(y), x, anchor: 'middle' });
+    });
+    const drawYears = (svg: Element, y: number) => {
+      for (const t of yearTicks) el('text', { class: 'tick', x: t.x, y, 'text-anchor': t.anchor }, svg).textContent = t.label;
+    };
 
     // --- Equity, log scale --------------------------------------------------
     const H1 = eqBox.clientHeight;
@@ -605,12 +618,7 @@ const monthGrid = (d: Result) => {
       const tx = el('text', { class: 'tick', x: m.l - 8, y: Y1(v) + 4, 'text-anchor': 'end' }, s1);
       tx.textContent = short(v);
     }
-    years.forEach((y, i) => {
-      if ((years.length - 1 - i) % step) return; // always label the latest year
-      const x = X(`${y}-01-01`);
-      const tx = el('text', { class: 'tick', x, y: H1 - 4, 'text-anchor': 'middle' }, s1);
-      tx.textContent = String(y);
-    });
+    drawYears(s1, H1 - 4);
     if (btc.length) el('path', { class: 'btc', d: 'M' + btc.map((p) => `${X(p[0]).toFixed(1)},${Y1(p[1] * cap).toFixed(1)}`).join('L') }, s1);
     el('path', { class: 'line', d: 'M' + data.map((p) => `${X(p[0]).toFixed(1)},${Y1(p[1] * cap).toFixed(1)}`).join('L') }, s1);
     const cross1 = el('line', { class: 'cross', y1: top, y2: H1 - bot, visibility: 'hidden' }, s1);
@@ -634,11 +642,7 @@ const monthGrid = (d: Result) => {
       const tx = el('text', { class: 'tick', x: m.l - 8, y: Y2(v) + 4, 'text-anchor': 'end' }, s2);
       tx.textContent = v === 0 ? '0%' : `−${Math.round(-v * 100)}%`;
     }
-    years.forEach((y, i) => {
-      if ((years.length - 1 - i) % step) return; // always label the latest year
-      const tx = el('text', { class: 'tick', x: X(`${y}-01-01`), y: H2 - 4, 'text-anchor': 'middle' }, s2);
-      tx.textContent = String(y);
-    });
+    drawYears(s2, H2 - 4);
     const area =
       `M${X(data[0][0]).toFixed(1)},${Y2(0)}` +
       data.map((p) => `L${X(p[0]).toFixed(1)},${Y2(p[3]).toFixed(1)}`).join('') +
@@ -665,11 +669,7 @@ const monthGrid = (d: Result) => {
         const tx = el('text', { class: 'tick', x: m.l - 8, y: Y3(v) + 4, 'text-anchor': 'end' }, s3);
         tx.textContent = String(v);
       }
-      years.forEach((y, i) => {
-        if ((years.length - 1 - i) % step) return; // always label the latest year
-        const tx = el('text', { class: 'tick', x: X(`${y}-01-01`), y: H3 - 4, 'text-anchor': 'middle' }, s3);
-        tx.textContent = String(y);
-      });
+      drawYears(s3, H3 - 4);
       const wk = data.length > 1 ? (X(data[data.length - 1][0]) - X(data[0][0])) / (data.length - 1) : 4;
       let d = '';
       pos.forEach((n, i) => {
