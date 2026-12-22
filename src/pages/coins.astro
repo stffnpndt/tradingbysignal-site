@@ -20,7 +20,7 @@ const mrYears = [...years].reverse().map((y) => ({
 const early = Object.entries(data.early as Record<string, string[]>)
   .sort((a, b) => Number(b[0]) - Number(a[0]))
   .map(([y, cs]) => ({ y, coins: cs }));
-const NAMES: Record<string, string> = { BCC: 'BCC (BitConnect)', '币安人生': '币安人生 (Binance Life)' };
+const NAMES: Record<string, string> = { BCC: 'BCC (BitConnect)', '币安人生': '币安人生 (Binance Life)', TON: 'TON (now GRAM)' };
 const nm = (c: string) => NAMES[c] ?? c;
 
 // Turtle picks grouped by year, newest first
@@ -86,7 +86,7 @@ const tYears = [...new Set(tq.map((q) => q.slice(0, 4)))].reverse().map((y) => (
       </ul>
       <p class="note">
         Since 2026 a coin also needs a futures contract on OKX Europe (this left out XMR, TON, MNT, KAS and VET
-        in 2026, and XMR, TON, MNT and KAS in 2027). The lists before 2026 are the ones used in the backtests. In 2018 and 2019 there was not yet
+        in 2026, and XMR, MNT and KAS in 2027; TON trades as GRAM since its rename). The lists before 2026 are the ones used in the backtests. In 2018 and 2019 there was not yet
         enough history for the rule, so the backtests use the 30 largest coins of the CMC list of 1 January. As of {data.asOf}.
       </p>
     </div>
