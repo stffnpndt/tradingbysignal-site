@@ -8,7 +8,7 @@ export interface UniverseRow {
   coins: string;
 }
 
-export const universeAsOf = '29 November 2026';
+export const universeAsOf = '22 December 2026';
 
 export const universe: UniverseRow[] = [
   {
@@ -17,7 +17,7 @@ export const universe: UniverseRow[] = [
       'One shared list: every coin that is among the 50 largest by market value now and was also among the 50 largest one and two years ago, if it can be traded as a futures contract on OKX Europe. Stablecoins, gold tokens, wrapped tokens and exchange tokens (except BNB) do not count.',
     repick: 'Yearly, around 1 January',
     coins:
-      'BTC, ETH, BNB, XRP, SOL, TRX, DOGE, ADA, BCH, LINK, XLM, LTC, AVAX, HBAR, SHIB, UNI, DOT, AAVE, NEAR, ETC, ICP, APT, ARB, FIL, ALGO, ATOM',
+      'BTC, ETH, BNB, XRP, SOL, TRX, HYPE, DOGE, LINK, ADA, XLM, BCH, LTC, NEAR, UNI, AVAX, SUI, HBAR, TAO, SHIB, ENA, PEPE, AAVE, DOT, ALGO, ONDO, ICP, ETC, ARB, POL',
   },
   {
     strategies: ['Turtle Trend Following'],
